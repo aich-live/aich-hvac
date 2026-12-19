@@ -1,4 +1,5 @@
 // ASHRAE Handbook Fundamentals 2025, IP chapter 1, examples 1–3 and Table 2.
+// Chart numbers from ASHRAE Fundamentals ch. 1 examples (subscription source).
 // Convert inlet cfm to dry mass at inlet density. Compare against rounded chart readings.
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -15,7 +16,8 @@ test('Example 1, chart state from dry and thermodynamic wet bulb', () => {
   near(inlet.humidityRatio, 0.00523, 0.0001)
   near(inlet.rh, 0.13, 0.005)
   near(inlet.dewPoint, c(40), 0.4)
-  near(inlet.wetBulb, c(65), 1e-8)
+  near(inlet.enthalpy, 51.45, 0.3)
+  near(air(c(100), 0.13, sea).wetBulb, c(65), 0.2)
   near(1 / inlet.dryDensity, 14.22 * 0.062428, 0.005)
 })
 

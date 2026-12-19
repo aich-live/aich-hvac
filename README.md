@@ -16,7 +16,8 @@ const state = air(24, 0.5, { altitude: 100 })
 const day = {
   altitude: 100, latitude: 32, month: 7, dry: 35, wet: 25, dailyRange: 12,
   source: 'Illustrative day with constant daylight irradiance',
-  radiation: Array.from({ length: 24 }, () => ({ dni: 600, dhi: 100 }))
+  radiation: Array.from({ length: 24 }, (_, h) =>
+    h >= 6 && h <= 18 ? { dni: 600, dhi: 100 } : { dni: 0, dhi: 0 }))
 }
 const wall = {
   area: 20, tilt: 90, azimuth: 270, u: 0.45, absorptance: 0.65,
@@ -24,14 +25,16 @@ const wall = {
 }
 const room = {
   name: 'Studio', source: 'Illustrative geometry, setpoints and continuous gains',
-  dry: state.dry, rh: state.rh, infiltration: 5, ventilation: ventilation(40, { category: 'II' }),
+  dry: state.dry, rh: state.rh, infiltration: 0, ventilation: ventilation(40, { category: 'II' }),
   walls: [wall], roofs: [{ ...wall, area: 40, tilt: 0, u: 0.3 }],
-  glazing: [{ area: 4, tilt: 90, azimuth: 270, u: 2, shgc: 0.5, shading: 0.8, clf: 1 }],
+  glazing: [{ area: 4, tilt: 90, azimuth: 270, u: 2, shgc: 0.5, unshadedFraction: 0.8, clf: 1 }],
   people: { sensible: 140, latent: 100 }, lighting: { sensible: 100, latent: 0 },
   equipment: { sensible: 200, latent: 0 }
 }
 const report = zone(day, [room])
-const requirements = size(report.hourly, [])
+const design = { indoorDry: state.dry, indoorWet: state.wetBulb, outdoorDry: day.dry }
+const catalogue = [{ id: 'A', source: 'Synthetic rating', total: 4000, shr: 0.75, rating: design }]
+const requirements = size(report.hourly, catalogue, design)
 ```
 
 Read `report.peak.hour`, `report.peak.components` and `report.rooms[i].peak`.
@@ -55,7 +58,7 @@ Supply a combined citation when inputs come from multiple documents.
 | month, hour, lag | 1–12, local apparent solar hour 0–23, whole hours 0–23 |
 | infiltration, ventilation.lps | L/s at indoor conditions |
 | sensible, latent, total | W per room, zone or unit |
-| rh, absorptance, decrement, shgc, shading, clf, shr | fractions 0–1 |
+| rh, absorptance, decrement, shgc, unshadedFraction, clf, shr | fractions 0–1 |
 
 ## Model
 
@@ -67,9 +70,8 @@ or altitude (−500 to 10,000 m, standard atmosphere). The state functions accep
 Below freezing the dew point represents frost point. Values below −100 °C return null.
 `fromWetBulb(dry, wet, site)` uses the liquid or ice energy balance. Enthalpy uses the SI datum.
 
-The simplified CLTD/CLF model estimates hourly cooling load temperature differences from
-sol-air temperatures. It needs a lag and decrement per construction and a cooling load
-factor per window, avoiding a full set of response coefficients for early design.
+The hourly model uses sol-air temperature with decrement and lag. Each construction has its own
+lag and decrement. Each window has a cooling load factor.
 It is an approximation based on [ASHRAE Fundamentals ch. 18][loads] sol-air concepts.
 The following reductions are specific to this model.
 
@@ -78,16 +80,24 @@ The following reductions are specific to this model.
   the humidity ratio, capped at saturation at cooler hours.
 * [NOAA declination][sun] and hour angle give the sun vector. Project direct radiation
   onto each outward normal, adding isotropic diffuse times (1 + cos tilt)/2.
-  Radiation is zero below the horizon. Supply 24 radiation records in solar time.
+  Supply 24 solar-hour records. Positive DNI or DHI below the horizon is rejected.
+  With positive glazing area and unshaded fraction, an all-zero day requires `overcast: true`.
+  `solarHour(clockHour, month, longitude, utcOffset)` converts each local decimal hour
+  to a solar hour in [0, 24) using the [NOAA equation of time][sun] on the 15th.
+  Longitude is degrees east and the effective UTC offset is in hours east, including daylight saving.
+  At 99° E and UTC+7 (Chiang Mai), noon on June 15 is about 11:36 solar time.
+  Resample converted records to whole solar hours before calling `zone`.
   Ground reflections, longwave sky exchange and adjacent obstructions are omitted.
 * Sol-air equals outdoor dry bulb plus absorptance times incident irradiance divided by film.
   Shift the repeating profile by lag, scale its deviation from the daily mean by decrement
   and subtract indoor dry bulb. Multiply the positive result by U and net area.
 * Glass adds positive conductive gain UA ΔT and incident irradiance times area, SHGC,
-  unblocked fraction and CLF. The constant CLF represents same-hour load conversion.
+  `unshadedFraction` (1 means no shading, 0 fully blocked) and CLF.
+  The constant CLF represents same-hour load conversion.
   Extra glazing assumes unchanged opaque area.
-* Infiltration and ventilation add independently. Multiply indoor dry-air mass flow by
-  (1.006 + 1.86 Wout) ΔT for sensible and (2501 + 1.86 Tin) ΔW for latent kW, using kg/s.
+* For each outdoor flow in L/s, multiply by indoor dry-air density in kg/m³ and by
+  (1.006 + 1.86 Wout) ΔT for sensible W or (2501 + 1.86 Tin) ΔW for latent W.
+  Here Wout denotes outdoor humidity ratio. The litre and kilojoule scale factors cancel.
   Clip each difference at zero. No heat recovery, free cooling or drying credit applies.
   People, lighting and equipment are constant coincident room totals at unity load factor.
 * Sum rooms at each hour. The first maximum combined sensible and latent load sets the peak.
@@ -97,14 +107,28 @@ The following reductions are specific to this model.
 
 `ventilation(area, { category })` selects the EN 16798-1 Annex B residential floor-area
 method I–IV, using [JRC Level(s) 4.1 table 10][en] for all four coefficients.
-`ventilation(area, { bedrooms })` uses the [ASHRAE 62.2-2013 equation 2 in DOE §2.2][us]
-for one or more bedrooms. Flow in cfm equals 0.03 times ft² plus 7.5 times (bedrooms + 1).
+Table B.11 includes infiltration. Keep `includesInfiltration: true` when allocating
+the returned flow to rooms. A separate nonzero `infiltration` is rejected.
+Other flows add independently to infiltration.
+
+`ventilation(area, { bedrooms, extraOccupants })` uses the [ASHRAE 62.2-2013 equation 2 in DOE §2.2][us]
+with a minimum of one bedroom for calculation. Flow in cfm equals 0.03 times ft²
+plus 7.5 times (max(1, bedrooms) + 1 + extraOccupants). Both counts are nonnegative
+integers. Optional extraOccupants defaults to zero.
 Both return L/s. Coefficients live in src/rules.ts. Neither calculation applies infiltration
 credits, local exhaust requirements, intermittent operation or national adjustments.
 
-`size(report.hourly, catalogue)` accepts entries with id, source, total and shr at the
-specified indoor and outdoor design conditions. It checks total capacity and requires
-peak sensible / rated total ≤ SHR ≤ 1 − peak latent / rated total. The result includes
+`size(report.hourly, catalogue, design)` requires id, source, total (W), shr and rating per unit.
+Both rating and design specify indoorDry, indoorWet and outdoorDry in °C. Use the indoor
+setpoint and wet bulb at site pressure and the design day's maximum outdoor dry bulb.
+The caller supplies the common indoor design point for the zone. If any rating temperature
+differs by more than 0.5 °C (model tolerance), sizing throws unless the unit supplies
+`designCapacity: { total, shr }` at that design point. This pair takes precedence for
+all checks and ranking. The recommendation retains the original unit. Each check reports
+the effective capacity in W.
+
+Sizing checks total capacity and requires
+peak sensible / effective total ≤ SHR ≤ 1 − peak latent / effective total. The result includes
 each check, the load SHR at the combined peak and the smallest passing total capacity.
 Ties use input order. No match or zero demand gives null. Ratings stay fixed through the day.
 There is no interpolation, cycling model, duct allowance, diversity or safety margin.
