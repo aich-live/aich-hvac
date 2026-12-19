@@ -2,7 +2,7 @@
 // ENU projection onto a tilted plane with isotropic sky diffuse radiation.
 import sin from '@stdlib/math-base-special-sin'
 import cos from '@stdlib/math-base-special-cos'
-import { range } from './air.js'
+import { range } from './range.js'
 
 export interface Plane {
   area: number

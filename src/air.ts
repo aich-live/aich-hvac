@@ -3,13 +3,9 @@
 import exp from '@stdlib/math-base-special-exp'
 import ln from '@stdlib/math-base-special-ln'
 import pow from '@stdlib/math-base-special-pow'
+import { range } from './range.js'
 
 export type Site = { pressure: number, altitude?: never } | { altitude: number, pressure?: never }
-
-export function range(x: number, name: string, low = 0, high = Infinity) {
-  if (!Number.isFinite(x) || x < low || x > high) throw new RangeError(name)
-  return x
-}
 
 export function pressureAt(site: Site) {
   if (site.altitude !== undefined) {

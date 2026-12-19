@@ -1,7 +1,8 @@
 // Hourly sol-air temperature with decrement and lag screening model.
 // Zone loads sum rooms at the same hour before selecting the peak.
 import cos from '@stdlib/math-base-special-cos'
-import { air, fromWetBulb, humidityRatio, range, type Site } from './air.js'
+import { air, fromWetBulb, humidityRatio, type Site } from './air.js'
+import { range } from './range.js'
 import { checkRadiation, incident, sun, type Plane, type Radiation } from './solar.js'
 import { en } from './rules.js'
 import type { Load } from './selection.js'

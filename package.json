@@ -13,7 +13,16 @@
     "LICENSE-MIT",
     "LICENSE-APACHE"
   ],
-  "exports": "./dist/index.js",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./ventilation": {
+      "types": "./dist/ventilation.d.ts",
+      "default": "./dist/ventilation.js"
+    }
+  },
   "types": "./dist/index.d.ts",
   "scripts": {
     "build": "tsc",
