@@ -1,0 +1,7 @@
+aich-hvac 0.1.0
+Licensed under MIT OR Apache-2.0.
+
+ASHRAE and EN references identify calculation methods and data sources.
+The standards remain the property of their respective owners.
+See README.md for references and the scope of the approximations.
+The @stdlib numerical dependencies are separately licensed under Apache-2.0.
