@@ -1,0 +1,5 @@
+{
+  "name": "aich-live-hvac-site",
+  "assets": { "directory": "./.vitepress/dist" },
+  "routes": [{ "pattern": "hvac.aich.live", "custom_domain": true }]
+}
