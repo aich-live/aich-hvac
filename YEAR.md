@@ -19,8 +19,8 @@ const room = {
   control: { kind: 'free', adaptiveEligible: true }
 }
 const weather = Array.from({ length: 8760 }, () => ({ dry: 25, rh: 0.5, wind: 0, dni: 0, dhi: 0 }))
-const input = { weather, site: { altitude: 0 }, latitude: 14, longitude: 100, utcOffset: 7, groundReflectance: 0.2,
-  zones: [room], walls: [] }
+const input = { weather, site: { altitude: 0 }, latitude: 14, longitude: 100, utcOffset: 7,
+  groundReflectance: 0.2,  zones: [room], walls: [] }
 const free = year(input)
 if (free.status === 'assessed') console.log(free.zones[0].adaptive)
 else console.log(free.reason)
@@ -34,7 +34,8 @@ else console.log(conditioned.reason)
 ## Inputs
 
 - Supply site pressure (Pa) or altitude (m), latitude north and longitude east in degrees,
-  UTC offset in hours east and ground reflectance from 0 to 1 (0.2 is common for grass and soil). Weather uses dry bulb °C, fractional RH, wind m/s and hourly
+  UTC offset in hours east and ground reflectance from 0 to 1 (0.2 is common for grass
+  and soil). Weather uses dry bulb °C, fractional RH, wind m/s and hourly
   average direct normal and diffuse horizontal W/m².
 - Give each zone a unique name. Supply total internal surface area and effective mass area in m²,
   effective capacity in J/K and initial mass temperature in °C. There is no warm-up.
@@ -95,7 +96,8 @@ reflectance × (DHI + DNI × sun height) × (1 − cos tilt)/2. No sky longwave 
 ratio w from the library. Ideal latent removal in W is the positive part of internal latent plus
 dry flow × (w − maxRatio) × (2501000 + 1860 t). It runs in every hour above the humidity cap, also
 when no sensible cooling is needed. This is a steady moisture budget without
-humidity storage, humidification, moisture transfer between zones, reheat, coil constraints, fans or part-load losses.
+humidity storage, humidification, moisture transfer between zones, reheat, coil constraints,
+fans or part-load losses.
 
 Operative temperature is 0.3 t + 0.7 s. The surface node mixes air and radiant temperature: its film
 constants (9.1 total, 2.5 convective, 6.6 radiant) turn the [low-speed average][adaptive] of air and
@@ -133,7 +135,8 @@ The median target is below 50 ms on a single JS thread.
 
 The script reports each historical [reference range][results] for annual heating and cooling
 and hourly peaks. Any miss exits nonzero. [NREL BESTEST][cases] sections 1.4 and 1.6,
-Tables 1-3 to 1-7 and 1-14 to 1-17 define cases 600 and 900. Ground reflectance is the 0.2 of ASHRAE 140. Model reductions include:
+Tables 1-3 to 1-7 and 1-14 to 1-17 define cases 600 and 900. Ground reflectance is
+the 0.2 of ASHRAE 140. Model reductions include:
 
 - Sum exposed inner layer thickness × density × specific heat × area for C. Use opaque area for
   effective mass area, 20 °C initial mass and tabulated infiltration conductance divided by dry cp.
