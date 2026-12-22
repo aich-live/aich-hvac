@@ -50,6 +50,11 @@ else console.log(conditioned.reason)
 - Ideal controls use air heating and cooling set points in °C, maximum kg water/kg dry air
   and positive constant COPs. Free operation has no conditioning or moisture removal.
   Supply operative temperature limits in °C in either mode.
+- Set points are constant, so ideal control runs in all 8760 hours. Night-only cooling is not modelled.
+  For cooling only, set `heat` below any temperature the zone can reach.
+- Every envelope path sees outdoor air. Model a slab on ground with an equivalent U and shade it fully.
+- Choose `massArea` and `capacity` from the inside layers that exchange heat within a day, up to about
+  10 cm deep or the first insulation. Lightweight rooms have much less than concrete ones.
 
 ## Equations and scope
 
@@ -80,16 +85,21 @@ At steady state O multiplies the outdoor-to-surface difference. The room air fil
 Solar uses the existing [NOAA][solar] projection at the hour midpoint, isotropic sky and zero
 irradiance for a midpoint below the horizon. This approximation can omit partial sunrise hours.
 Multiply unshaded irradiance by glass area times SHGC or opaque UA times absorptance divided
-by film (shortwave [sol-air][loads] contribution). Add ground reflection as
+by film (shortwave [sol-air][loads] contribution). The gain split sends part of the
+sun on opaque surfaces back outdoors. Against a sol-air calculation, annual cooling of a sunlit roof
+room is about 4% low at U 0.5 and 11% low at U 5. SHGC does not vary with angle.
+Add ground reflection as
 reflectance × (DHI + DNI × sun height) × (1 − cos tilt)/2. No sky longwave exchange.
 
 [Moist-air enthalpy][air] differences give V = dry flow × (1006 + 1860 w), with outdoor humidity
 ratio w from the library. Ideal latent removal in W is the positive part of internal latent plus
-dry flow × (w − maxRatio) × (2501000 + 1860 t). This is a steady moisture budget without
-humidity storage, humidification, reheat, coil constraints, fans or part-load losses.
+dry flow × (w − maxRatio) × (2501000 + 1860 t). It runs in every hour above the humidity cap, also
+when no sensible cooling is needed. This is a steady moisture budget without
+humidity storage, humidification, moisture transfer between zones, reheat, coil constraints, fans or part-load losses.
 
-Use the [low-speed approximation][adaptive] (t + s)/2 with surface temperature as a radiant proxy
-(ASHRAE 55-2010, combined addenda i, k, l, m, n and r, PDF page 15).
+Operative temperature is 0.3 t + 0.7 s. The surface node mixes air and radiant temperature: its film
+constants (9.1 total, 2.5 convective, 6.6 radiant) turn the [low-speed average][adaptive] of air and
+radiant temperature into these weights.
 Assume near-sedentary occupants out of direct sun, indoor speed below 0.2 m/s and small radiant
 differences. Reported temperatures remain estimates when those assumptions break down.
 

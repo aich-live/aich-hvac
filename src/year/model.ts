@@ -59,6 +59,7 @@ function network(input: YearInput, sky: Climate) {
     const b = byName.get(wall.b)
     const ua = range(wall.ua, 'wall ua', positive)
     if (!a || !b || a === b) throw new RangeError('wall endpoints')
+    if (a.links.some(link => link.other === b)) throw new RangeError('duplicate wall')
     a.links.push({ other: b, ua })
     b.links.push({ other: a, ua })
     a.shared += ua
@@ -136,7 +137,8 @@ function finish(s: State, sky: Climate, i: number) {
   const outside = sky.weather[i]!.dry
   const surface = s.surfaceBase + s.inside * s.air / s.sd
   const mean = s.massBase + s.ms * surface / s.md
-  const operative = (s.air + surface) / 2
+  // The surface node already mixes air and radiant temperature. See YEAR.md for the weights.
+  const operative = 0.3 * s.air + 0.7 * surface
   let wall = 0
   for (const link of s.links) wall += link.ua * (link.other.air - s.air)
   const ventilation = s.vent * (outside - s.air)

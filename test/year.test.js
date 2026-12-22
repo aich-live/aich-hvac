@@ -28,7 +28,7 @@ test('steady opaque UA between outside and surface, including inside series film
   z.latent = 0
   const [o] = run(input)
   const ua = 30 * 0.4
-  const surface = 2 * o.operative.at(-1) - o.air.at(-1)
+  const surface = (o.operative.at(-1) - 0.3 * o.air.at(-1)) / 0.7
   near(o.sensible.at(-1), ua * surface)
   near(o.sensible.at(-1), 20 / (1 / ua + 1 / (3.45 * z.totalArea)))
   near(o.heatingKWh, o.sensible.reduce((a, b) => a + b, 0) / 1000)
@@ -82,6 +82,25 @@ test('dynamic shared walls conserve heat and solar shading changes demand', () =
   for (const z of input.zones) z.envelope[1].shaded = 1
   assert.ok(run(input)[0].coolingKWh < first[0].coolingKWh)
   assert.equal(first[0].adaptive.status, 'not assessed')
+})
+
+test('operative temperature weighs the mixed surface node, not a pure radiant one', () => {
+  const input = building(1, 40)
+  const [o] = run(input)
+  const z = input.zones[0]
+  // Recover the radiant temperature from the film constants: 9.1 = 2.5 convective + 6.6 radiant.
+  const air = o.air.at(-1)
+  const surface = (o.operative.at(-1) - 0.3 * air) / 0.7
+  const radiant = (surface - 2.5 / 9.1 * air) * 9.1 / 6.6
+  assert.equal(air, z.control.cool)
+  assert.ok(Math.abs((air + radiant) / 2 - o.operative.at(-1)) < 0.02 * (surface - air) + 1e-9)
+  assert.ok(o.operative.at(-1) > (air + surface) / 2)
+})
+
+test('a partition listed from both sides is refused', () => {
+  const input = building(2)
+  input.walls.push({ a: input.walls[0].b, b: input.walls[0].a, ua: 1 })
+  assert.deepEqual(year(input), { status: 'not assessed', reason: 'duplicate wall' })
 })
 
 test('ground reflection reaches walls and never an upward roof', () => {
