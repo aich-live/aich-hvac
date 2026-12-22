@@ -39,6 +39,7 @@ export interface YearInput {
   latitude: number
   longitude: number
   utcOffset: number
+  groundReflectance: number
   weather: readonly WeatherHour[]
   zones: readonly Zone[]
   walls: readonly { a: string, b: string, ua: number }[]

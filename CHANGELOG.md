@@ -4,6 +4,7 @@
 
 - Add `year` for coupled hourly zones, ideal conditioning, energy, peaks and operative temperature limits.
 - Count free-running comfort hours under ASHRAE 55-2010 Addendum c with explicit exclusions.
+- Add ground-reflected radiation: required by `year`, optional in `incident` and absent from the design day.
 - Accept a calendar day in solar geometry while retaining the design-day date.
 - Add BESTEST 600 and 900 comparisons, hourly balance checks and an eight-zone benchmark.
 

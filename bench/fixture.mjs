@@ -20,5 +20,5 @@ export function building(count, dry) {
     if (dry !== undefined) return { dry, rh: 0.5, wind: 0, dni: 0, dhi: 0 }
     return { dry: day ? 32 : 18, rh: 0.7, wind: i % 5, dni: day ? 550 : 0, dhi: day ? 120 : 0 }
   })
-  return { site: { pressure: 101325 }, latitude: 14, longitude: 100, utcOffset: 7, zones, walls, weather }
+  return { site: { pressure: 101325 }, latitude: 14, longitude: 100, utcOffset: 7, groundReflectance: 0.2, zones, walls, weather }
 }

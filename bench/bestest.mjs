@@ -29,7 +29,7 @@ function example(id) {
       { kind: 'glass', area: 12, azimuth: 180, tilt: 90, u: 3, shgc: 0.787, shaded: 0 }
     ]
   }
-  const result = year({ weather, latitude: 39.8, longitude: -104.9, utcOffset: -7,
+  const result = year({ weather, latitude: 39.8, longitude: -104.9, utcOffset: -7, groundReflectance: 0.2,
     site: { altitude: 1609 }, zones: [zone], walls: [] })
   if (result.status !== 'assessed') throw new Error(result.reason)
   return result.zones[0]

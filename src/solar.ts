@@ -55,12 +55,14 @@ export function sun(latitude: number, month: number, hour: number, day = 15) {
   }
 }
 
-export function incident(s: ReturnType<typeof sun>, plane: Plane, radiation: Radiation) {
+export function incident(s: ReturnType<typeof sun>, plane: Plane, radiation: Radiation, groundReflectance = 0) {
   checkRadiation(s.up, radiation)
   const a = range(plane.azimuth, 'azimuth', 0, 360) * rad
   const t = range(plane.tilt, 'tilt', 0, 180) * rad
   const beam = (s.east * sin(a) + s.north * cos(a)) * sin(t) + s.up * cos(t)
   const direct = radiation.dni * Math.max(0, beam)
   const sky = radiation.dhi * (1 + cos(t)) / 2
-  return s.up > 0 ? direct + sky : 0
+  const horizontal = radiation.dhi + radiation.dni * s.up
+  const ground = range(groundReflectance, 'groundReflectance', 0, 1) * horizontal * (1 - cos(t)) / 2
+  return s.up > 0 ? direct + sky + ground : 0
 }

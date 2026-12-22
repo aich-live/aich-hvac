@@ -2,7 +2,7 @@
 // Synthetic boundary cases use constant forcing where an analytical solution exists.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { humidityRatio, year } from 'aich-hvac'
+import { humidityRatio, incident, year } from 'aich-hvac'
 import { building } from '../bench/fixture.mjs'
 
 function run(input) {
@@ -82,6 +82,18 @@ test('dynamic shared walls conserve heat and solar shading changes demand', () =
   for (const z of input.zones) z.envelope[1].shaded = 1
   assert.ok(run(input)[0].coolingKWh < first[0].coolingKWh)
   assert.equal(first[0].adaptive.status, 'not assessed')
+})
+
+test('ground reflection reaches walls and never an upward roof', () => {
+  const s = { east: 0, north: -0.6, up: 0.8 }
+  const light = { dni: 500, dhi: 100 }
+  const south = { area: 1, azimuth: 180, tilt: 90 }
+  near(incident(s, south, light, 0.2) - incident(s, south, light), 0.2 * (100 + 500 * 0.8) / 2)
+  const roof = { ...south, tilt: 0 }
+  assert.equal(incident(s, roof, light, 0.2), incident(s, roof, light))
+  const input = building(1)
+  delete input.groundReflectance
+  assert.deepEqual(year(input), { status: 'not assessed', reason: 'groundReflectance' })
 })
 
 test('missing data never earns a result', () => {

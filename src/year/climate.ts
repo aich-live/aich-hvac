@@ -23,6 +23,7 @@ function history(input: YearInput) {
 export function climate(input: YearInput) {
   if (input?.weather?.length !== hours) throw new RangeError('weather length')
   if (!input.site) throw new RangeError('site')
+  const reflectance = range(input.groundReflectance, 'groundReflectance', 0, 1)
   const site = { pressure: pressureAt(input.site) }
   const ratio = new Float64Array(hours)
   const positions = new Array<ReturnType<typeof sun>>(hours)
@@ -51,7 +52,7 @@ export function climate(input: YearInput) {
     const watts = new Float64Array(hours)
     for (let j = 0; j < hours; j++) {
       const s = positions[j]!
-      if (s.up > 0) watts[j] = incident(s, p, input.weather[j]!)
+      if (s.up > 0) watts[j] = incident(s, p, input.weather[j]!, reflectance)
     }
     cache.set(key, watts)
     return watts

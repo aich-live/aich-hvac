@@ -19,7 +19,7 @@ const room = {
   control: { kind: 'free', adaptiveEligible: true }
 }
 const weather = Array.from({ length: 8760 }, () => ({ dry: 25, rh: 0.5, wind: 0, dni: 0, dhi: 0 }))
-const input = { weather, site: { altitude: 0 }, latitude: 14, longitude: 100, utcOffset: 7,
+const input = { weather, site: { altitude: 0 }, latitude: 14, longitude: 100, utcOffset: 7, groundReflectance: 0.2,
   zones: [room], walls: [] }
 const free = year(input)
 if (free.status === 'assessed') console.log(free.zones[0].adaptive)
@@ -34,7 +34,7 @@ else console.log(conditioned.reason)
 ## Inputs
 
 - Supply site pressure (Pa) or altitude (m), latitude north and longitude east in degrees,
-  and UTC offset in hours east. Weather uses dry bulb °C, fractional RH, wind m/s and hourly
+  UTC offset in hours east and ground reflectance from 0 to 1 (0.2 is common for grass and soil). Weather uses dry bulb °C, fractional RH, wind m/s and hourly
   average direct normal and diffuse horizontal W/m².
 - Give each zone a unique name. Supply total internal surface area and effective mass area in m²,
   effective capacity in J/K and initial mass temperature in °C. There is no warm-up.
@@ -80,7 +80,8 @@ At steady state O multiplies the outdoor-to-surface difference. The room air fil
 Solar uses the existing [NOAA][solar] projection at the hour midpoint, isotropic sky and zero
 irradiance for a midpoint below the horizon. This approximation can omit partial sunrise hours.
 Multiply unshaded irradiance by glass area times SHGC or opaque UA times absorptance divided
-by film (shortwave [sol-air][loads] contribution). No sky longwave or ground reflection.
+by film (shortwave [sol-air][loads] contribution). Add ground reflection as
+reflectance × (DHI + DNI × sun height) × (1 − cos tilt)/2. No sky longwave exchange.
 
 [Moist-air enthalpy][air] differences give V = dry flow × (1006 + 1860 w), with outdoor humidity
 ratio w from the library. Ideal latent removal in W is the positive part of internal latent plus
@@ -122,7 +123,7 @@ The median target is below 50 ms on a single JS thread.
 
 The script reports each historical [reference range][results] for annual heating and cooling
 and hourly peaks. Any miss exits nonzero. [NREL BESTEST][cases] sections 1.4 and 1.6,
-Tables 1-3 to 1-7 and 1-14 to 1-17 define cases 600 and 900. Model reductions include:
+Tables 1-3 to 1-7 and 1-14 to 1-17 define cases 600 and 900. Ground reflectance is the 0.2 of ASHRAE 140. Model reductions include:
 
 - Sum exposed inner layer thickness × density × specific heat × area for C. Use opaque area for
   effective mass area, 20 °C initial mass and tabulated infiltration conductance divided by dry cp.
