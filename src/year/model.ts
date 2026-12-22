@@ -1,0 +1,173 @@
+// Nodal form of the 5R1C circuit in Energies 15 (2022) 4175, Fig. 1 and Eqs. 3–17.
+// Eliminate mass and surface locally, then solve the shared air-node equations.
+import { range } from '../range.js'
+import { hours, list, positive, schedule, validate, type YearInput, type Zone } from './input.js'
+import { envelope, type Climate } from './climate.js'
+
+interface Link {
+  other: State
+  ua: number
+}
+
+function state(z: Zone, sky: Climate) {
+  validate(z)
+  const { hw, op, solar } = envelope(z, sky)
+  const ms = 9.1 * z.massArea
+  const inside = 3.45 * z.totalArea
+  if (op >= ms) throw new RangeError('opaque UA >= mass conductance')
+  const em = op / (1 - op / ms)
+  const storage = 2 * z.capacity / 3600
+  const md = storage + ms + em
+  const sd = inside + hw + ms * (storage + em) / md
+  const fm = z.massArea / z.totalArea
+  const fs = range(1 - fm - hw / (9.1 * z.totalArea), 'surface gain fraction')
+  const flow = schedule(z.dryKgPerS, 'dryKgPerS')
+  const gains = schedule(z.sensible, 'sensible')
+  const moisture = schedule(z.latent, 'latent')
+  const links: Link[] = []
+  const c = z.control
+  return {
+    z, hw, solar, ms, inside, em, storage, md, sd, fm, fs, flow, gains, moisture, links,
+    low: c.kind === 'ideal' ? c.heat : -Infinity,
+    high: c.kind === 'ideal' ? c.cool : Infinity,
+    mass: z.initialMass, air: z.initialMass, shared: 0, vent: 0, kg: 0,
+    intercept: 0, surfaceBase: 0, massBase: 0, diagonal: 0,
+    output: output(z)
+  }
+}
+
+type State = ReturnType<typeof state>
+
+function output(z: Zone) {
+  return {
+    name: z.name, air: new Float64Array(hours), operative: new Float64Array(hours),
+    sensible: new Float64Array(hours), latent: new Float64Array(hours),
+    balance: new Float64Array(hours), wallGain: new Float64Array(hours),
+    heatingKWh: 0, coolingKWh: 0, latentKWh: 0, electricityKWh: 0,
+    peakHeatingW: 0, peakCoolingW: 0, peakElectricW: 0,
+    above: z.limits.map(limit => ({ limit, hours: 0 })),
+    adaptive: { assessed: 0, comfortable: 0, outsideRange: 0, missingHistory: 0, ineligible: 0 }
+  }
+}
+
+function network(input: YearInput, sky: Climate) {
+  const states = list(input.zones, 'zones', 1).map(z => state(z, sky))
+  const byName = new Map(states.map(s => [s.z.name, s]))
+  if (byName.size !== states.length) throw new RangeError('duplicate zone name')
+  for (const wall of list(input.walls, 'walls')) {
+    const a = byName.get(wall.a)
+    const b = byName.get(wall.b)
+    const ua = range(wall.ua, 'wall ua', positive)
+    if (!a || !b || a === b) throw new RangeError('wall endpoints')
+    a.links.push({ other: b, ua })
+    b.links.push({ other: a, ua })
+    a.shared += ua
+    b.shared += ua
+  }
+  return states
+}
+
+function prepare(s: State, sky: Climate, i: number) {
+  const w = sky.weather[i]!
+  s.kg = s.flow[i]! + w.wind * s.z.windKgPerM
+  s.vent = s.kg * (1006 + 1860 * sky.ratio[i]!)
+  const convective = s.gains[i]! / 2
+  const radiant = convective + s.solar[i]!
+  s.massBase = (s.storage * s.mass + s.em * w.dry + s.fm * radiant) / s.md
+  s.surfaceBase = (s.ms * s.massBase + s.hw * w.dry + s.fs * radiant) / s.sd
+  s.intercept = s.inside * s.surfaceBase + s.vent * w.dry + convective
+  s.diagonal = s.inside * (1 - s.inside / s.sd) + s.vent + s.shared
+}
+
+// Projected Gauss-Seidel for ideal air thermostats. Convergence is checked in watts.
+function solve(states: State[]) {
+  for (let pass = 0; pass < 1000; pass++) {
+    let error = 0
+    for (const s of states) {
+      let rhs = s.intercept
+      for (const link of s.links) rhs += link.ua * link.other.air
+      const air = Math.min(s.high, Math.max(s.low, rhs / s.diagonal))
+      error = Math.max(error, Math.abs(s.air - air) * s.shared)
+      s.air = air
+    }
+    if (error < 1e-8) return
+  }
+  throw new RangeError('shared wall convergence')
+}
+
+function comfort(s: State, i: number, operative: number, prior: number) {
+  const a = s.output.adaptive
+  const c = s.z.control
+  if (c.kind !== 'free' || !c.adaptiveEligible) a.ineligible++
+  else if (i < 168) a.missingHistory++
+  else if (prior < 10 || prior > 33.5) a.outsideRange++
+  else {
+    a.assessed++
+    if (operative >= 0.31 * prior + 14.3 && operative <= 0.31 * prior + 21.3) a.comfortable++
+  }
+  for (const item of s.output.above) {
+    if (operative > item.limit) item.hours++
+  }
+}
+
+function energy(s: State, i: number, need: number, ratio: number) {
+  const c = s.z.control
+  if (c.kind === 'free') return
+  const o = s.output
+  const vapor = s.kg * (ratio - c.maxRatio) * (2501000 + 1860 * s.air)
+  const latent = Math.max(0, vapor + s.moisture[i]!)
+  const heat = Math.max(0, need)
+  const cool = Math.max(0, -need) + latent
+  const electric = heat / c.heatCOP + cool / c.coolCOP
+  o.sensible[i] = need
+  o.latent[i] = latent
+  o.heatingKWh += heat / 1000
+  o.coolingKWh += cool / 1000
+  o.latentKWh += latent / 1000
+  o.electricityKWh += electric / 1000
+  o.peakHeatingW = Math.max(o.peakHeatingW, heat)
+  o.peakCoolingW = Math.max(o.peakCoolingW, cool)
+  o.peakElectricW = Math.max(o.peakElectricW, electric)
+  if (!Number.isFinite(o.electricityKWh)) throw new RangeError('energy overflow')
+}
+
+function finish(s: State, sky: Climate, i: number) {
+  const o = s.output
+  const outside = sky.weather[i]!.dry
+  const surface = s.surfaceBase + s.inside * s.air / s.sd
+  const mean = s.massBase + s.ms * surface / s.md
+  const operative = (s.air + surface) / 2
+  let wall = 0
+  for (const link of s.links) wall += link.ua * (link.other.air - s.air)
+  const ventilation = s.vent * (outside - s.air)
+  const half = s.gains[i]! / 2
+  const demand = s.inside * (s.air - surface) - ventilation - half - wall
+  const need = s.air === s.low || s.air === s.high ? demand : 0
+  energy(s, i, need, sky.ratio[i]!)
+  const gains = half + (s.fm + s.fs) * (half + s.solar[i]!)
+  const envelopeGain = s.hw * (outside - surface) + s.em * (outside - mean)
+  const residual = envelopeGain + gains + ventilation + need + wall - s.storage * (mean - s.mass)
+  if (!(Math.abs(residual) < 1e-5)) throw new RangeError('hourly heat balance ' + i)
+  o.balance[i] = residual
+  o.wallGain[i] = wall
+  o.air[i] = s.air
+  o.operative[i] = operative
+  s.mass = 2 * mean - s.mass
+  comfort(s, i, operative, sky.preceding[Math.floor(i / 24)]!)
+}
+
+export function simulate(input: YearInput, sky: Climate) {
+  const states = network(input, sky)
+  for (let i = 0; i < hours; i++) {
+    for (const s of states) prepare(s, sky, i)
+    solve(states)
+    for (const s of states) finish(s, sky, i)
+  }
+  return states.map(({ output }) => {
+    const a = output.adaptive
+    const assessment = a.assessed > 0 ? { status: 'assessed' as const }
+      : { status: 'not assessed' as const,
+          reason: a.ineligible ? 'adaptive conditions not met' : 'no in-range history' }
+    return { ...output, adaptive: { ...a, ...assessment } }
+  })
+}
