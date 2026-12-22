@@ -1,0 +1,141 @@
+# Annual energy and free-running comfort
+
+Use `year(input)` for concept design. Supply one non-leap year in local standard time, starting
+January 1 at midnight. Each entry represents the following hour. The library performs no I/O.
+All fields below are required. A missing field or invalid network returns
+`{ status: 'not assessed', reason }` for the entire building.
+
+```js
+import { year } from 'aich-hvac'
+
+// Synthetic still-weather exercise with one naturally conditioned room.
+const room = {
+  name: 'studio', totalArea: 120, massArea: 75, capacity: 4000000, initialMass: 25,
+  dryKgPerS: 0.02, windKgPerM: 0, sensible: 100, latent: 50, limits: [26, 28],
+  envelope: [
+    { kind: 'opaque', area: 30, u: 0.4, azimuth: 0, tilt: 0, shaded: 0, absorptance: 0.6, film: 20 },
+    { kind: 'glass', area: 4, u: 2, azimuth: 90, tilt: 90, shaded: 0.3, shgc: 0.6 }
+  ],
+  control: { kind: 'free', adaptiveEligible: true }
+}
+const weather = Array.from({ length: 8760 }, () => ({ dry: 25, rh: 0.5, wind: 0, dni: 0, dhi: 0 }))
+const input = { weather, site: { altitude: 0 }, latitude: 14, longitude: 100, utcOffset: 7,
+  zones: [room], walls: [] }
+const free = year(input)
+if (free.status === 'assessed') console.log(free.zones[0].adaptive)
+else console.log(free.reason)
+
+room.control = { kind: 'ideal', heat: 20, cool: 26, maxRatio: 0.01, heatCOP: 3, coolCOP: 4 }
+const conditioned = year(input)
+if (conditioned.status === 'assessed') console.log(conditioned.zones[0].electricityKWh)
+else console.log(conditioned.reason)
+```
+
+## Inputs
+
+- Supply site pressure (Pa) or altitude (m), latitude north and longitude east in degrees,
+  and UTC offset in hours east. Weather uses dry bulb °C, fractional RH, wind m/s and hourly
+  average direct normal and diffuse horizontal W/m².
+- Give each zone a unique name. Supply total internal surface area and effective mass area in m²,
+  effective capacity in J/K and initial mass temperature in °C. There is no warm-up.
+- Envelope areas are net m². Use U in W/(m² K), azimuth clockwise from north, tilt from upward
+  horizontal in degrees and shaded fraction of incident energy removed. Supply glass SHGC or
+  opaque solar absorptance and exterior combined film W/(m² K). Omit adiabatic paths.
+- List each partition once as `{ a: 'studio', b: 'hall', ua: 12 }`. Use effective air-to-air
+  conductance W/K. Include partition mass in zone capacities only once across the building.
+- Base outdoor dry-air flow in kg/s (including infiltration), internal sensible W and latent W
+  each accept a nonnegative constant or 8760 values (array or Float64Array). Wind adds
+  `windKgPerM * wind` kg/s. Supply a site-specific slope or explicitly set zero for prescribed flow.
+  This linear input model does not determine window opening, pressure or occupant air speed.
+- Ideal controls use air heating and cooling set points in °C, maximum kg water/kg dry air
+  and positive constant COPs. Free operation has no conditioning or moisture removal.
+  Supply operative temperature limits in °C in either mode.
+
+## Equations and scope
+
+The [published 5R1C circuit][network], Figure 1 and equations 3–7 and 9–17, supplies the network,
+gain split and trapezoidal storage rule. Set I = 3.45 totalArea, M = 9.1 massArea,
+W = sum of glass UA, O = sum of opaque UA, E = O/(1 − O/M). Require O < M.
+For internal sensible Q and solar S use A = Q/2, B = Q/2 + S, f = massArea/totalArea,
+g = 1 − f − W/(9.1 totalArea). Negative g invalidates the assessment.
+
+The following are direct heat balances on Figure 1. They avoid dividing by ventilation when
+the flow is zero. Let t, s, m be air, surface and mean mass temperatures, e outdoor temperature,
+p previous mass endpoint, C capacity, V ventilation conductance and H signed ideal power.
+
+```text
+2 C (m − p)/3600 = E (e − m) + M (s − m) + f B
+0 = M (m − s) + W (e − s) + I (t − s) + g B
+0 = I (s − t) + V (e − t) + A + H + sum UAij (tj − t)
+next mass endpoint = 2 m − p
+```
+
+The last sum extends the circuit by Fourier conduction through massless shared walls.
+Eliminate m and s, then solve coupled air temperatures by projected Gauss-Seidel.
+Clamp each ideal air temperature to its deadband and recover H from the air equation.
+Free air has H = 0. The solver rejects nonconvergence or an absolute hourly sensible balance
+residual of 0.00001 W or more. Only the admitted gains A + (f + g) B enter this balance.
+At steady state O multiplies the outdoor-to-surface difference. The room air film is in series.
+
+Solar uses the existing [NOAA][solar] projection at the hour midpoint, isotropic sky and zero
+irradiance for a midpoint below the horizon. This approximation can omit partial sunrise hours.
+Multiply unshaded irradiance by glass area times SHGC or opaque UA times absorptance divided
+by film (shortwave [sol-air][loads] contribution). No sky longwave or ground reflection.
+
+[Moist-air enthalpy][air] differences give V = dry flow × (1006 + 1860 w), with outdoor humidity
+ratio w from the library. Ideal latent removal in W is the positive part of internal latent plus
+dry flow × (w − maxRatio) × (2501000 + 1860 t). This is a steady moisture budget without
+humidity storage, humidification, reheat, coil constraints, fans or part-load losses.
+
+Use the [low-speed approximation][adaptive] (t + s)/2 with surface temperature as a radiant proxy
+(ASHRAE 55-2010, combined addenda i, k, l, m, n and r, PDF page 15).
+Assume near-sedentary occupants out of direct sun, indoor speed below 0.2 m/s and small radiant
+differences. Reported temperatures remain estimates when those assumptions break down.
+
+## Reading the result
+
+An assessed result contains zones in input order. Arrays contain 8760 values each.
+
+- `air` and `operative` are °C. `above` counts strictly warmer operative hours per supplied limit.
+- `sensible` is signed W (positive heating), `latent` is positive removal W, `wallGain` is net
+  inward partition W and `balance` is residual W. Free mode reports zero delivered loads.
+- Heating is positive sensible. Cooling combines negative sensible magnitude with latent.
+  Divide each by its COP and sum for electrical input. Sum hourly W divided by 1000 for
+  `heatingKWh`, `coolingKWh`, `latentKWh` (already in cooling) and `electricityKWh`.
+  Maxima are `peakHeatingW`, `peakCoolingW` and `peakElectricW`.
+- Set `adaptiveEligible` true only for occupant-controlled outdoor windows as primary control,
+  no mechanical cooling, adjustable clothing and 1.0–1.3 met per [ASHRAE 55-2010 Addendum c][adaptive]
+  §5.3. Use station or TMY weather. For each day average the preceding seven complete daily
+  means of 24 dry bulbs. For 10 ≤ mean ≤ 33.5 °C, count operative temperatures from
+  0.31 mean + 14.3 through 0.31 mean + 21.3 °C inclusive (80% acceptability, no speed credit).
+  `adaptive.comfortable` is a subset of `assessed`. The rest of the year is partitioned into
+  `ineligible`, `missingHistory` (first week) and `outsideRange`. Zero assessed hours returns
+  adaptive status `not assessed` with a reason. Counts cover all hours, without occupancy filtering.
+
+## Reproduction
+
+Run `bash bench/run.sh` on Linux with Node 22+, baseline Git history and network for dependencies
+and the pinned [Denver weather][weather]. It checks legacy design and solar JSON against
+9f21b0a, runs the package gate and site build and measures 19 warm eight-zone runs after six
+warmups. Compare the printed result digest between CPU architectures with matching Node versions.
+The median target is below 50 ms on a single JS thread.
+
+The script reports each historical [reference range][results] for annual heating and cooling
+and hourly peaks. Any miss exits nonzero. [NREL BESTEST][cases] sections 1.4 and 1.6,
+Tables 1-3 to 1-7 and 1-14 to 1-17 define cases 600 and 900. Model reductions include:
+
+- Sum exposed inner layer thickness × density × specific heat × area for C. Use opaque area for
+  effective mass area, 20 °C initial mass and tabulated infiltration conductance divided by dry cp.
+- Use the normal-incidence SHGC at every angle, insulated floor facing outdoors and the 5R1C
+  equal gain split instead of the reference 60% radiant split. Set the humidity cap above outdoor
+  ratios to isolate sensible loads. The comparison measures model error, without claiming certification.
+
+[network]: https://doi.org/10.3390/en15114175
+[air]: https://handbook.ashrae.org/Handbooks/F25/IP/F25_Ch01/F25_Ch01_ip.aspx
+[solar]: https://www.gml.noaa.gov/grad/solcalc/solareqns.PDF
+[loads]: https://handbook.ashrae.org/Handbooks/F21/SI/f21_ch18/f21_ch18_si.aspx
+[adaptive]: https://ashrae.org/technical-resources/standards-and-guidelines/standards-addenda
+[cases]: https://www.osti.gov/servlets/purl/90674
+[results]:
+  https://simulationresearch.lbl.gov/modelica/releases/v3.0.0/help/Buildings_Rooms_Validation_BESTEST.html
+[weather]: https://raw.githubusercontent.com/NatLabRockies/EnergyPlus/develop/weather/Drycold_blast.epw

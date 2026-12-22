@@ -8,6 +8,7 @@ Estimate residential cooling loads, continuous outdoor airflow and fixed-rating 
 
 ## What it does
 
+- Estimate [annual energy and free-running comfort](./YEAR.md) with `year(input)`.
 - Compute moist air properties using [ASHRAE Fundamentals 2025, chapter 1][air].
 - Calculate dwelling airflow by EN 16798-1:2019 Annex B, Table B.11 or ASHRAE 62.2-2013
   ([DOE §2.2, equation 2][us]).
@@ -130,7 +131,7 @@ Rejects invalid temperature, humidity or site. Dew point is null below −100 °
 
 Returns the same fields as air. Rejects invalid sites, temperatures and negative inferred moisture.
 ### solarHour
-    solarHour(clockHour: number, month: number, longitude: number, utcOffset: number)
+    solarHour(clockHour: number, month: number, longitude: number, utcOffset: number, day = 15)
 | Parameter | Unit | Meaning |
 | --- | --- | --- |
 | clockHour | h | Local time 0–24 |
@@ -140,7 +141,7 @@ Returns the same fields as air. Rejects invalid sites, temperatures and negative
 
 Returns apparent solar time from 0 up to but excluding 24. Rejects inputs outside these ranges.
 ### sun
-    sun(latitude: number, month: number, hour: number)
+    sun(latitude: number, month: number, hour: number, day = 15)
 | Parameter | Unit | Meaning |
 | --- | --- | --- |
 | latitude | ° | North positive, −90 to 90 |
@@ -268,7 +269,7 @@ Check local exhaust and national requirements separately.
 
 ## Determinism and platforms
 
-Calculations use the supplied inputs and fixed solar dates. Equal peaks use the earliest hour.
+Design days use the 15th. Annual calculations use each calendar date. Equal design peaks use the earliest hour.
 Equal passing capacities use catalogue order. Browsers need structuredClone and a bundler
 that resolves @stdlib dependencies.
 
