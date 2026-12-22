@@ -269,7 +269,7 @@ Check local exhaust and national requirements separately.
 
 ## Determinism and platforms
 
-Design days use the 15th. Annual calculations use each calendar date. Equal design peaks use the earliest hour.
+Design days use the 15th. Annual runs use each calendar date. Equal design peaks use the earliest hour.
 Equal passing capacities use catalogue order. Browsers need structuredClone and a bundler
 that resolves @stdlib dependencies.
 
