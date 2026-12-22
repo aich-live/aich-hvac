@@ -1,12 +1,27 @@
+<script setup>
+import House from './House.vue'
+</script>
+
 # aich-hvac
 
-Estimate residential ventilation, hourly cooling loads and air conditioner capacity in SI units.
+Estimate hourly cooling loads, outdoor airflow and air conditioner size for each room in a home.
 
-[Try the calculators](./examples.md) · [Read the guide](./guide.md) · [Changelog](./changelog.md)
+[Examples](./examples.md) · [Guide](./guide.md) · [API](./api.md) ·
+[Validation](./validation.md) · [Changelog](./changelog.md)
+
+<House />
+
+## Why use it
+
+<!--@include: ../README.md#why-->
+
+## Performance
+
+<!--@include: ../README.md#performance-->
 
 ## Install
 
-Run `npm install aich-hvac` with Node.js 22 or later. Use ES modules.
+<!--@include: ../README.md#install-->
 
 ## Studio ventilation
 
