@@ -34,11 +34,11 @@ The model assumes constant internal gains and omits schedules, ducts and heat re
 ## Performance
 
 <!-- #region performance -->
-One thread on @@MACHINE@@, Node.js @@RUNTIME@@. Each day uses the house example's default settings.
+One thread on Intel Xeon Platinum 8255C at 2.50 GHz (Linux x64), Node.js v22.23.3. Each day uses the house example's default settings.
 
 | Workload | Median ms/day | Median days/s |
 | --- | ---: | ---: |
-| Six rooms, hourly loads, outdoor air and AC selection | @@DAY_MS@@ | @@DAYS_PER_SECOND@@ |
+| Six rooms, hourly loads, outdoor air and AC selection | 0.66 | 1,511 |
 
 After a three-second warmup, each of 57 one-second batches measures mean time per day.
 The medians exclude drawing and message transfer.
@@ -48,10 +48,10 @@ The outdoor air check uses NREL 60675, p. 18. The other checks use ASHRAE Fundam
 
 | Worked example | Calculated | Reference | Tolerance |
 | --- | ---: | ---: | ---: |
-| Outdoor air (L/s) | @@FLOW@@ | @@FLOW_REF@@ | @@FLOW_TOL@@ |
-| Humidity ratio (kg/kg) | @@HUMIDITY@@ | @@HUMIDITY_REF@@ | @@HUMIDITY_TOL@@ |
-| Heating (kW) | @@HEATING@@ | @@HEATING_REF@@ | @@HEATING_TOL@@ |
-| Cooling (refrigeration tons) | @@COOLING@@ | @@COOLING_REF@@ | @@COOLING_TOL@@ |
+| Outdoor air (L/s) | 42.475 | 42.475 | 1e-9 |
+| Humidity ratio (kg/kg) | 0.00518 | 0.00523 | 0.0001 |
+| Heating (kW) | 440.9 | 441.6 | 3 |
+| Cooling (refrigeration tons) | 50.68 | 50.77 | 0.5 |
 
 These checks cover airflow and moist air calculations. They do not establish house peak accuracy.
 <!-- #endregion performance -->
