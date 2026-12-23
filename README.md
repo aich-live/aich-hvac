@@ -193,8 +193,8 @@ inputs, its heating peaks are 28 to 39 % high and its yearly heating is 5 to 61 
 high and heating 43 to 153 % high. The ground in that comparison is itself an approximation.
 
 With cooling from 18:00 to 7:00 only, `year` puts the peak after the first hour 2 % low to 7 % high in 24 simple rooms.
-The first hour itself comes out up to 43 % low, as `year` stores no moisture. Set points repeat every day: weekends
-and holidays cannot differ.
+The first hour itself comes out up to 43 % low, partly because `year` stores no moisture. Its sensible part alone is
+up to 18 % low. Set points repeat every day: weekends and holidays cannot differ.
 
 Use project weather and sourced inputs. Allocate dwelling flows before summing rooms.
 Check local exhaust and national requirements separately.

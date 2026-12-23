@@ -10,15 +10,13 @@ const wind = z => (z / 10) ** 0.14
 
 /** Heat stored per m² in the layers within 0.1 m of the room or up to the first insulation. */
 function stored(fromRoom, reach = 0.1) {
-  let depth = 0
-  let sum = 0
-  for (const one of fromRoom) {
-    if (one.name === 'wool' || depth >= reach) break
-    const used = Math.min(one.thickness, reach - depth)
-    sum += used * one.density * one.heat
-    depth += used
-  }
-  return sum
+  const insulation = fromRoom.findIndex(one => one.name === 'wool')
+  let left = reach
+  return fromRoom.slice(0, insulation < 0 ? undefined : insulation).reduce((sum, one) => {
+    const part = Math.min(one.thickness, left)
+    left -= part
+    return sum + part * one.density * one.heat
+  }, 0)
 }
 
 function opaque(layers, area, azimuth, tilt, z) {

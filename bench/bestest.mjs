@@ -2,8 +2,9 @@
 // Each case runs with the inputs of 0.2.0 and again with outside faces, glass by angle of incidence
 // and the Perez sky.
 // The weather file holds neither longwave nor cloud cover, so half cover stands in for the second run.
-// Historical program ranges from LBNL BESTEST (see YEAR.md), and the 640 heating peak from page 3-3 of the
-// report. Like the other peaks it leaves out SERIRES of UK-BRE.
+// Historical program ranges from LBNL BESTEST (see YEAR.md). From the report come the 640 heating peak (page
+// 3-3) and the lower 940 cooling peak (page 3-4, 2.888 kW, printed as 2.886 by LBNL). Peaks leave out SERIRES
+// of UK-BRE.
 import { readFileSync } from 'node:fs'
 import { year } from 'aich-hvac'
 

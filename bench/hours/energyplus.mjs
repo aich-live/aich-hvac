@@ -7,7 +7,7 @@ const corners = points => points.map(([x, y, z]) =>
   ({ vertex_x_coordinate: x, vertex_y_coordinate: y, vertex_z_coordinate: z }))
 
 /** An upright rectangle, from the upper left corner counterclockwise as seen from outside. */
-const upright = ([a, b], low, high) => [[...a, high], [...a, low], [...b, low], [...b, high]]
+const rectangle = ([a, b], low, high) => [[...a, high], [...a, low], [...b, low], [...b, high]]
 
 function compact(value) {
   const fields = ['Through: 12/31', 'For: AllDays']
@@ -39,7 +39,7 @@ function windowIn(wall) {
   const high = 1.4
   const share = wall.glass / high / wall.width
   const at = s => [ax + s * (bx - ax), ay + s * (by - ay)]
-  return upright([at((1 - share) / 2), at((1 + share) / 2)], 0.8, 0.8 + high)
+  return rectangle([at((1 - share) / 2), at((1 + share) / 2)], 0.8, 0.8 + high)
 }
 
 function shellOf(room, surfaces, windows) {
@@ -48,7 +48,7 @@ function shellOf(room, surfaces, windows) {
   for (const wall of room.walls) {
     const name = `${room.name} ${wall.side}`
     surfaces[name] = { ...sunny, surface_type: 'Wall', construction_name: 'wall',
-      vertices: corners(upright(wall.ends, 0, height)) }
+      vertices: corners(rectangle(wall.ends, 0, height)) }
     if (!wall.glass) continue
     windows[`${name} window`] = { surface_type: 'Window', construction_name: 'glazing',
       building_surface_name: name, number_of_vertices: 4,
@@ -71,7 +71,7 @@ function geometry(building) {
     const { depth } = building.rooms[0]
     const side = (zone, other, ends) => ({ surface_type: 'Wall', construction_name: 'partition',
       zone_name: zone, outside_boundary_condition: 'Surface', sun_exposure: 'NoSun', wind_exposure: 'NoWind',
-      outside_boundary_condition_object: `${a} ${b} in ${other}`, vertices: corners(upright(ends, 0, height)) })
+      outside_boundary_condition_object: `${a} ${b} in ${other}`, vertices: corners(rectangle(ends, 0, height)) })
     surfaces[`${a} ${b} in ${a}`] = side(a, b, [[at, 0], [at, depth]])
     surfaces[`${a} ${b} in ${b}`] = side(b, a, [[at, depth], [at, 0]])
   }
@@ -83,18 +83,18 @@ const perRoom = (rooms, make) => Object.fromEntries(rooms.map(room => [`${room.n
 
 function conditioning(rooms) {
   const zone = 'zone_or_zonelist_or_space_or_spacelist_name'
-  const gain = { schedule_name: 'always', design_level_calculation_method: 'EquipmentLevel' }
+  const gain = { schedule_name: 'on', design_level_calculation_method: 'EquipmentLevel' }
   return {
-    'ZoneInfiltration:DesignFlowRate': perRoom(rooms, r => ({ [zone]: r.name, schedule_name: 'always',
+    'ZoneInfiltration:DesignFlowRate': perRoom(rooms, r => ({ [zone]: r.name, schedule_name: 'on',
       design_flow_rate_calculation_method: 'Flow/Zone', design_flow_rate: r.volume * airChanges / 3600 })),
     'OtherEquipment': Object.fromEntries(rooms.flatMap(r => [
       [`${r.name} heat`, { ...gain, [zone]: r.name, design_level: r.sensible, fraction_radiant: 0.5 }],
       [`${r.name} moisture`, { ...gain, [zone]: r.name, design_level: r.latent, fraction_latent: 1 }]])),
     'ZoneControl:Thermostat': perRoom(rooms, r => ({ zone_or_zonelist_name: r.name,
-      control_type_schedule_name: 'dual', control_1_name: 'set points',
+      control_type_schedule_name: 'heat and cool', control_1_name: 'set points',
       control_1_object_type: 'ThermostatSetpoint:DualSetpoint' })),
     'ZoneControl:Humidistat': perRoom(rooms, r => ({ zone_name: r.name, control_variable: 'Dewpoint',
-      humidifying_setpoint_schedule_name: 'dry', dehumidifying_setpoint_schedule_name: 'humid' })),
+      humidifying_setpoint_schedule_name: 'humidify below', dehumidifying_setpoint_schedule_name: 'dry above' })),
     'ZoneHVAC:IdealLoadsAirSystem': perRoom(rooms, r => ({ zone_supply_air_node_name: `${r.name} supply`,
       dehumidification_control_type: 'Humidistat' })),
     'ZoneHVAC:EquipmentList': perRoom(rooms, r => ({ equipment: [{ zone_equipment_name: `${r.name} unit`,
@@ -127,11 +127,12 @@ export function energyPlusInput(building, shell, weather, hourly) {
     'SurfaceConvectionAlgorithm:Inside': { inside: { algorithm: 'TARP' } },
     'Zone': Object.fromEntries(building.rooms.map(r => [r.name, { volume: r.volume, floor_area: r.floor }])),
     ...constructions(shells[shell]), ...geometry(building), ...conditioning(building.rooms),
-    'Schedule:Compact': { always: compact(() => 1), dual: compact(() => 4), dry: compact(() => -60),
-      humid: compact(hour => on(hour) ? air(cool, 0.5, weather.site).dewPoint : 90),
-      heat: compact(() => heat), cool: compact(hour => on(hour) ? cool : 100) },
-    'ThermostatSetpoint:DualSetpoint': { 'set points': { heating_setpoint_temperature_schedule_name: 'heat',
-      cooling_setpoint_temperature_schedule_name: 'cool' } },
+    'Schedule:Compact': { 'on': compact(() => 1), 'heat and cool': compact(() => 4),
+      'humidify below': compact(() => -50),
+      'dry above': compact(hour => on(hour) ? air(cool, 0.5, weather.site).dewPoint : 90),
+      'heat to': compact(() => heat), 'cool to': compact(hour => on(hour) ? cool : 100) },
+    'ThermostatSetpoint:DualSetpoint': { 'set points': { heating_setpoint_temperature_schedule_name: 'heat to',
+      cooling_setpoint_temperature_schedule_name: 'cool to' } },
     'Output:Variable': Object.fromEntries(Object.entries(outputs).map(([key, name]) =>
       [key, { key_value: '*', variable_name: name, reporting_frequency: 'Hourly' }]))
   }

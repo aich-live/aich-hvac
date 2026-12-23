@@ -195,8 +195,13 @@ An assessed result contains zones in input order. Arrays contain 8760 values eac
 A unit that was off meets the heat that the building stored in the meantime. The first hour after a start holds the
 set point as a mean over that hour, with unlimited capacity. It is often the highest hour of the year and says more
 about how fast the room should cool down than about the unit it needs. The peaks in the result include it. To
-leave it out, take the peak from the hourly arrays. [Beside EnergyPlus][beside] the first hour is up to 43 % low, because
-`year` stores no moisture, and the evening peak after it 2 % low to 7 % high. This continues the example at the top:
+leave it out, take the peak from the hourly arrays.
+
+[Beside EnergyPlus][beside] the evening peak after the first hour is 2 % low to 7 % high and the first hour itself up
+to 43 % low. `year` stores no moisture, which explains much of that gap in humid climates. The sensible part alone is
+up to 18 % low, for a cause not yet traced.
+
+This continues the example at the top:
 
 ```js
 const start = 18
@@ -221,7 +226,8 @@ The median target is below 50 ms on a single JS thread. With all optional inputs
 take 186 ms against 29 ms without them on a Xeon 8255C.
 
 The script reports each historical [reference range][results] for annual heating and cooling
-and hourly peaks. Any miss exits nonzero. [NREL BESTEST][cases] sections 1.4 and 1.6,
+and hourly peaks. A miss exits nonzero, except in the runs of 640, 650, 940 and 950
+without the three additions below. [NREL BESTEST][cases] sections 1.4 and 1.6,
 Tables 1-3 to 1-7 and 1-14 to 1-17 define cases 600 and 900. Ground reflectance is
 the 0.2 of ASHRAE 140. Model reductions include:
 
