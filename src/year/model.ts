@@ -113,6 +113,7 @@ function settle(s: State, rhs: number) {
 
 /** How far the masses of the other rooms raise this room's mass node before its surface responds. */
 function throughCores(s: State) {
+  if (s.behind === 0) return 0
   let heat = 0
   for (const link of s.cores) heat += link.ua * link.other.mean
   return heat / s.md
@@ -134,6 +135,7 @@ function solve(states: State[]) {
       const air = settle(s, rhs)
       error = Math.max(error, Math.abs(s.air - air) * s.shared)
       s.air = air
+      if (s.behind === 0) continue
       const mean = s.massBase + shift + s.ms * surfaceOf(s, shift) / s.md
       error = Math.max(error, Math.abs(s.mean - mean) * s.behind)
       s.mean = mean
@@ -182,8 +184,9 @@ function energy(s: State, i: number, need: number, kg: number, ratio: number) {
 function finish(s: State, sky: Climate, i: number) {
   const o = s.output
   const outside = sky.weather[i]!.dry
-  const surface = surfaceOf(s, throughCores(s))
-  const { mean } = s
+  const shift = throughCores(s)
+  const surface = surfaceOf(s, shift)
+  const mean = s.behind > 0 ? s.mean : s.massBase + s.ms * surface / s.md
   // The surface node already mixes air and radiant temperature. See YEAR.md for the weights.
   const operative = 0.3 * s.air + 0.7 * surface
   let wall = 0
