@@ -92,7 +92,8 @@ peak sensible / effective total ≤ SHR ≤ 1 − peak latent / effective total.
 each check, the load SHR at the combined peak and the smallest passing total capacity.
 Ties use input order. No match or zero demand gives null. Ratings stay fixed through the day.
 There is no interpolation, cycling model, duct allowance, diversity or safety margin.
-Use a dynamic model such as EnergyPlus for schedules, detailed thermal storage or annual energy.
+For annual energy and comfort use [`year`](./year.md).
+Use a program such as EnergyPlus for detailed thermal storage or a final heating design.
 ## Limits
 
 <!--@include: ../README.md#limits-->

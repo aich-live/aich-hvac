@@ -13,6 +13,7 @@ export default defineConfig({
   themeConfig: {
     nav: [
       { text: "Guide", link: "/guide" },
+      { text: "Yearly energy", link: "/year" },
       { text: "API", link: "/api" },
       { text: "Examples", link: "/examples" },
       { text: "Validation", link: "/validation" },
