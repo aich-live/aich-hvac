@@ -3,7 +3,7 @@
 import { humidityRatio, pressureAt } from '../air.js'
 import { incident, solarHour, sun, type Plane } from '../solar.js'
 import { range } from '../range.js'
-import { hours, list, positive, type YearInput, type Zone } from './input.js'
+import { hours, list, monthDays, positive, series, type YearInput, type Zone } from './input.js'
 
 function history(input: YearInput) {
   const means = new Float64Array(365)
@@ -29,7 +29,7 @@ export function climate(input: YearInput) {
   const positions = new Array<ReturnType<typeof sun>>(hours)
   let i = 0
   let month = 0
-  for (const days of [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]) {
+  for (const days of monthDays) {
     month++
     for (let day = 1; day <= days; day++) {
       for (let h = 0; h < 24; h++, i++) {
@@ -62,12 +62,20 @@ export function climate(input: YearInput) {
 
 export type Climate = ReturnType<typeof climate>
 
+// lift is how far the mean outside temperature of the opaque paths lies above outdoor air, weighted by UA.
 export function envelope(z: Zone, sky: Climate) {
   let hw = 0
   let op = 0
   const solar = new Float64Array(hours)
+  const lift = new Float64Array(hours)
   for (const p of list(z.envelope, 'envelope')) {
     const ua = range(p.area, 'area', positive) * range(p.u, 'u')
+    if (p.kind === 'ground') {
+      op += ua
+      const soil = series(p.temperature, 'temperature', -100)
+      for (let i = 0; i < hours; i++) lift[i] = lift[i]! + ua * (soil[i]! - sky.weather[i]!.dry)
+      continue
+    }
     const light = sky.irradiation(p)
     let aperture: number
     if (p.kind === 'glass') {
@@ -80,5 +88,6 @@ export function envelope(z: Zone, sky: Climate) {
     aperture *= 1 - range(p.shaded, 'shaded', 0, 1)
     for (let i = 0; i < hours; i++) solar[i] = solar[i]! + aperture * light[i]!
   }
-  return { hw, op, solar }
+  if (op > 0) for (let i = 0; i < hours; i++) lift[i] = lift[i]! / op
+  return { hw, op, solar, lift }
 }

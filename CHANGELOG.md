@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+Results for inputs without the additions below are the same bits as in 0.2.0.
+
+- Add `ground` envelope paths with their own temperature, constant, by month or by hour.
+
 ## 0.2.0
 
 - Add `year` for coupled hourly zones, ideal conditioning, energy, peaks and operative temperature limits.

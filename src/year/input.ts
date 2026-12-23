@@ -5,9 +5,11 @@ import type { Site } from '../air.js'
 import { range } from '../range.js'
 
 export type Schedule = number | readonly number[] | Float64Array
+/** One value for the year, 12 calendar months or 8760 hours. */
+export type Series = number | readonly number[] | Float64Array
 export type Exposure = Plane & { u: number, shaded: number } & (
   { kind: 'glass', shgc: number } | { kind: 'opaque', absorptance: number, film: number }
-)
+) | { kind: 'ground', area: number, u: number, temperature: Series }
 export interface Zone {
   name: string
   totalArea: number
@@ -47,6 +49,7 @@ export interface YearInput {
 
 export const hours = 8760
 export const positive = Number.MIN_VALUE
+export const monthDays = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 
 export function list<T>(items: readonly T[], field: string, min = 0) {
   if (!Array.isArray(items) || items.length < min) throw new RangeError(field)
@@ -61,6 +64,19 @@ export function schedule(value: Schedule, key: string) {
   if (value?.length !== hours) throw new RangeError(key + ' length')
   for (let i = 0; i < hours; i++) range(value[i]!, key)
   return value
+}
+
+export function series(value: Series, key: string, low = 0, high = Infinity) {
+  if (typeof value === 'number') return new Float64Array(hours).fill(range(value, key, low, high))
+  if (value?.length !== 12 && value?.length !== hours) throw new RangeError(key + ' length')
+  const result = new Float64Array(hours)
+  let i = 0
+  for (let month = 0; month < 12; month++) {
+    for (const end = i + 24 * monthDays[month]!; i < end; i++) {
+      result[i] = range(value[value.length === 12 ? month : i]!, key, low, high)
+    }
+  }
+  return result
 }
 
 export function validate(z: Zone) {

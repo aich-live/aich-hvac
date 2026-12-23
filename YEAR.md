@@ -53,7 +53,12 @@ else console.log(conditioned.reason)
   Supply operative temperature limits in °C in either mode.
 - Set points are constant, so ideal control runs in all 8760 hours. Night-only cooling is not modelled.
   For cooling only, set `heat` below any temperature the zone can reach.
-- Every envelope path sees outdoor air. Model a slab on ground with an equivalent U and shade it fully.
+- Describe a floor or wall against soil as `{ kind: 'ground', area, u, temperature }`. `temperature` is the
+  ground's °C as a constant, 12 calendar months or 8760 hours, and `u` runs from the room to the place that has
+  that temperature. The [EnergyPlus reference][plus] §3.12 takes monthly outdoor air delayed by three months for
+  floors whose layers are unknown. A `u` for that temperature includes the soil: k/(π B) × ln(1 + π B/(k R)) for
+  soil conductivity k, the floor's own resistance R and B, its area divided by its exposed perimeter.
+  Every other path sees outdoor air.
 - Choose `massArea` and `capacity` from the inside layers that exchange heat within a day, up to about
   10 cm deep or the first insulation. Lightweight rooms have much less than concrete ones.
 
@@ -81,6 +86,8 @@ Eliminate m and s, then solve coupled air temperatures by projected Gauss-Seidel
 Clamp each ideal air temperature to its deadband and recover H from the air equation.
 Free air has H = 0. The solver rejects nonconvergence or an absolute hourly sensible balance
 residual of 0.00001 W or more. Only the admitted gains A + (f + g) B enter this balance.
+For the mass node, e is the mean of the outside temperatures of the opaque paths weighted by UA: the ground's
+for ground paths, outdoor air for the rest.
 At steady state O multiplies the outdoor-to-surface difference. The room air film is in series.
 
 Solar uses the existing [NOAA][solar] projection at the hour midpoint, isotropic sky and zero
@@ -148,6 +155,7 @@ the 0.2 of ASHRAE 140. Model reductions include:
 [air]: https://handbook.ashrae.org/Handbooks/F25/IP/F25_Ch01/F25_Ch01_ip.aspx
 [solar]: https://www.gml.noaa.gov/grad/solcalc/solareqns.PDF
 [loads]: https://handbook.ashrae.org/Handbooks/F21/SI/f21_ch18/f21_ch18_si.aspx
+[plus]: https://github.com/NatLabRockies/EnergyPlus/releases/tag/v26.2.0
 [adaptive]: https://ashrae.org/technical-resources/standards-and-guidelines/standards-addenda
 [cases]: https://www.osti.gov/servlets/purl/90674
 [results]:
