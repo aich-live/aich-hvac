@@ -59,6 +59,12 @@ else console.log(conditioned.reason)
   floors whose layers are unknown. A `u` for that temperature includes the soil: k/(π B) × ln(1 + π B/(k R)) for
   soil conductivity k, the floor's own resistance R and B, its area divided by its exposed perimeter.
   Every other path sees outdoor air.
+- `shaded` is the share of the sunlight, direct, scattered and reflected, that never reaches the path: a constant,
+  12 calendar months or 8760 hours. Fixed shade differs so much between winter and summer that one share for
+  the year misplaces heating and cooling.
+- Give glass `incidence`, ten factors on `shgc` for light at 0°, 10° … 90° from its normal, starting with 1.
+  Glazing data sheets list them. Clear double glazing has about 1, 1, 0.99, 0.98, 0.97, 0.94, 0.85, 0.66, 0.37
+  and 0. Without them the SHGC at normal incidence holds at every angle.
 - Add `outside: { roughness, emittance, wind, sky }` to an opaque or glass path to replace its constant film.
   Glass then needs `film`, the outside film contained in its `u`. `roughness` is 1 for glass, 1.13 for planed
   wood, 1.52 for concrete, 1.67 for brick and 2.17 for stucco. `emittance` is about 0.9 (0.84 for glass).
@@ -103,7 +109,9 @@ irradiance for a midpoint below the horizon. This approximation can omit partial
 Multiply unshaded irradiance by glass area times SHGC or opaque UA times absorptance divided
 by film (shortwave [sol-air][loads] contribution). The gain split sends part of the
 sun on opaque surfaces back outdoors. Against a sol-air calculation, annual cooling of a sunlit roof
-room is about 4% low at U 0.5 and 11% low at U 5. SHGC does not vary with angle.
+room is about 4% low at U 0.5 and 11% low at U 5.
+The factor of `incidence` is linear in the cosine of the angle between two entries. The beam takes the factor of
+its own angle, sky and ground light the mean over a hemisphere of equal radiance, ∫ 2 c f(c) dc from 0 to 1.
 With `outside`, sunlight on an opaque face raises its outside temperature instead. Add ground reflection as
 reflectance × (DHI + DNI × sun height) × (1 − cos tilt)/2.
 Only paths with `outside` exchange longwave radiation with the sky.

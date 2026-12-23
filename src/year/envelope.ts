@@ -2,6 +2,7 @@
 // Paths without optional fields keep one conductance and see outdoor air.
 import { range } from '../range.js'
 import type { Climate } from './climate.js'
+import { transmission } from './glazing.js'
 import { hours, list, positive, series, type Exposure, type Zone } from './input.js'
 
 function side() {
@@ -22,10 +23,10 @@ function ground(to: Side, p: Extract<Exposure, { kind: 'ground' }>, ua: number, 
 type Lit = Exclude<Exposure, { kind: 'ground' }>
 
 /** The film inside `u` gives way to the hour's own. Sunlight on an opaque face warms its outside temperature. */
-function exposed(to: Side, p: Lit, sky: Climate, light: Float64Array, absorptance: number) {
+function exposed(to: Side, p: Lit, sky: Climate, absorbed: Float64Array) {
   const resistance = range(1 / p.u - 1 / range(p.film!, 'film', positive),
     'resistance inside film', positive, Infinity)
-  const { film, outside } = sky.face(p, p.outside!, i => absorptance * light[i]!)
+  const { film, outside } = sky.face(p, p.outside!, i => absorbed[i]!)
   for (let i = 0; i < hours; i++) {
     const ua = p.area / (resistance + 1 / film[i]!)
     to.ua[i] = to.ua[i]! + ua
@@ -33,21 +34,31 @@ function exposed(to: Side, p: Lit, sky: Climate, light: Float64Array, absorptanc
   }
 }
 
+/** The irradiation that glass admits as if it all arrived along the normal. */
+function admitted(p: Extract<Lit, { kind: 'glass' }>, sky: Climate) {
+  const light = sky.irradiation(p)
+  if (!p.incidence) return light
+  const through = transmission(p.incidence)
+  return light.map((all, i) => {
+    const { cosine, watts } = sky.beam(p, i)
+    return watts * through.beam(cosine) + Math.max(0, all - watts) * through.diffuse
+  })
+}
+
 function lit(p: Lit, glass: Side, opaque: Side, solar: Float64Array, sky: Climate) {
   const ua = p.area * p.u
-  const light = sky.irradiation(p)
-  const open = 1 - range(p.shaded, 'shaded', 0, 1)
+  const shaded = series(p.shaded, 'shaded', 0, 1)
+  if (p.kind !== 'glass' && p.kind !== 'opaque') throw new RangeError('envelope kind')
   const to = p.kind === 'glass' ? glass : opaque
-  let share: number
-  if (p.kind === 'glass') share = p.area * range(p.shgc, 'shgc', 0, 1)
-  else if (p.kind === 'opaque') {
-    share = ua * range(p.absorptance, 'absorptance', 0, 1) / range(p.film, 'film', positive)
-  } else throw new RangeError('envelope kind')
-  if (p.outside) exposed(to, p, sky, light, p.kind === 'opaque' ? p.absorptance * open : 0)
-  else constant(to, ua)
-  if (p.outside && p.kind === 'opaque') return
-  const aperture = share * open
-  for (let i = 0; i < hours; i++) solar[i] = solar[i]! + aperture * light[i]!
+  const share = p.kind === 'glass' ? p.area * range(p.shgc, 'shgc', 0, 1)
+    : ua * range(p.absorptance, 'absorptance', 0, 1) / range(p.film, 'film', positive)
+  const light = p.kind === 'glass' ? admitted(p, sky) : sky.irradiation(p)
+  if (p.outside) {
+    exposed(to, p, sky, p.kind === 'glass' ? new Float64Array(hours)
+      : light.map((all, i) => p.absorptance * (1 - shaded[i]!) * all))
+    if (p.kind === 'opaque') return
+  } else constant(to, ua)
+  for (let i = 0; i < hours; i++) solar[i] = solar[i]! + share * (1 - shaded[i]!) * light[i]!
 }
 
 /** `lift` is how far the mean outside temperature of a side lies above outdoor air, weighted by UA. */

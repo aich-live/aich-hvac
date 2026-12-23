@@ -70,7 +70,13 @@ export function climate(input: YearInput) {
     cache.set(key, watts)
     return watts
   }
-  return { ratio, irradiation, face: faces(input.weather, site.pressure),
+  /** The part of the irradiation that comes straight from the sun, with the cosine of its angle to the normal. */
+  function beam(p: Plane, i: number) {
+    const s = positions[i]!
+    const cosine = s.up > 0 ? incident(s, p, { dni: 1, dhi: 0 }) : 0
+    return { cosine, watts: cosine * input.weather[i]!.dni }
+  }
+  return { ratio, irradiation, beam, face: faces(input.weather, site.pressure),
     preceding: history(input), weather: input.weather }
 }
 
