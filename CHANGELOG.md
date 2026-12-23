@@ -12,6 +12,7 @@ Results for inputs without the additions below are the same bits as in 0.2.0.
 - Add `join: 'mass'` to partitions, which connects the mass behind the faces of two rooms instead of their air.
 - Add `windows` to zones: outdoor air admitted while the room is warmer than a chosen temperature and than
   outdoors. Results gain `windowKgPerS`.
+- Name the package in `NOTICE` without a version, which had stayed at 0.1.1.
 
 ## 0.2.0
 
