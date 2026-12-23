@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2026-12-23)
 
 Results for inputs without the additions below are the same bits as in 0.2.0, apart from the refused sunlight.
 

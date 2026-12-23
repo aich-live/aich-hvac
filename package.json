@@ -1,6 +1,6 @@
 {
   "name": "aich-hvac",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Residential cooling loads, ventilation and air-conditioner sizing",
   "license": "MIT OR Apache-2.0",
   "type": "module",
