@@ -63,8 +63,10 @@ else console.log(conditioned.reason)
 - Ideal controls use air heating and cooling set points in °C, maximum kg water/kg dry air
   and positive constant COPs. Free operation has no conditioning or moisture removal.
   Supply operative temperature limits in °C in either mode.
-- Set points are constant, so ideal control runs in all 8760 hours. Night-only cooling is not modelled.
-  For cooling only, set `heat` below any temperature the zone can reach.
+- `heat` and `cool` are each one set point for the year, `null` for a unit that stays off, or 24 set points by hour
+  of the day in local standard time. The first of the 24 holds from midnight to 1:00. `null` among them turns the
+  unit off for that hour: the zone then gets no heat, or neither cooling nor moisture removal, and its temperature
+  floats. `cool` may not lie below `heat` in any hour. Every day of the year has the same 24.
 - Describe a floor or wall against soil as `{ kind: 'ground', area, u, temperature }`. `temperature` is the
   ground's °C as a constant, 12 calendar months or 8760 hours, and `u` runs from the room to the place that has
   that temperature. The [EnergyPlus reference][plus] §3.12 takes monthly outdoor air delayed by three months for
@@ -156,10 +158,10 @@ clear = 0.787 + 0.764 ln(dew point/273), after Clark and Allen and Walton (secti
 
 [Moist-air enthalpy][air] differences give V = dry flow × (1006 + 1860 w), with outdoor humidity
 ratio w from the library. Ideal latent removal in W is the positive part of internal latent plus
-dry flow × (w − maxRatio) × (2501000 + 1860 t). It runs in every hour above the humidity cap, also
-when no sensible cooling is needed. This is a steady moisture budget without
+dry flow × (w − maxRatio) × (2501000 + 1860 t). It runs in every hour above the humidity cap that has a cooling
+set point, also when no sensible cooling is needed. This is a steady moisture budget without
 humidity storage, humidification, moisture transfer between zones, reheat, coil constraints,
-fans or part-load losses.
+fans or part-load losses. Moisture that gathers while the unit is off is not removed at the next start.
 
 Operative temperature is 0.3 t + 0.7 s. The surface node mixes air and radiant temperature: its film
 constants (9.1 total, 2.5 convective, 6.6 radiant) turn the [low-speed average][adaptive] of air and
@@ -188,6 +190,27 @@ An assessed result contains zones in input order. Arrays contain 8760 values eac
   `ineligible`, `missingHistory` (first week) and `outsideRange`. Zero assessed hours returns
   adaptive status `not assessed` with a reason. Counts cover all hours, without occupancy filtering.
 
+### Peaks after a start
+
+A unit that was off meets the heat that the building stored in the meantime. The first hour after a start holds the
+set point as a mean over that hour, with unlimited capacity. It is often the highest hour of the year and says more
+about how fast the room should cool down than about the unit it needs. The peaks in the result include it. To
+leave it out, take the peak from the hourly arrays. [Beside EnergyPlus][beside] the first hour is up to 43 % low, because
+`year` stores no moisture, and the evening peak after it 2 % low to 7 % high. This continues the example at the top:
+
+```js
+const start = 18
+const evening = hour => hour >= start || hour < 7
+room.control.cool = Array.from({ length: 24 }, (_, hour) => evening(hour) ? 26 : null)
+const scheduled = year(input)
+if (scheduled.status === 'assessed') {
+  const [{ sensible, latent }] = scheduled.zones
+  const cooling = sensible.map((watts, i) => Math.max(0, -watts) + latent[i])
+  const peak = counts => cooling.reduce((most, watts, i) => counts(i % 24) ? Math.max(most, watts) : most, 0)
+  console.log(peak(() => true), peak(hour => hour !== start))
+}
+```
+
 ## Reproduction
 
 Run `bash bench/run.sh` on Linux with Node 22+, baseline Git history and network for dependencies
@@ -208,9 +231,18 @@ the 0.2 of ASHRAE 140. Model reductions include:
   equal gain split instead of the reference 60% radiant split. Set the humidity cap above outdoor
   ratios to isolate sensible loads. The comparison measures model error, without claiming certification.
 - A second run of each case adds `outside`, `incidence` and `skyLight: 'perez'`. The weather file holds neither longwave nor cloud
-  cover, so it assumes half cover. Both runs must stay in the ranges.
+  cover, so it assumes half cover. Both runs of 600 and 900 must stay in the ranges.
+- Cases 640 and 940 lower the heating set point to 10 °C from 23:00 to 7:00. Cases 650 and 950 have no heating,
+  cooling from 7:00 to 18:00 only and a fan of 1400 m³/h (Appendix B) in the other hours. The peak ranges leave out
+  SERIRES of UK-BRE as those of 600 do. The one for the heating peak of 640 is on page 3-3 of the NREL report.
+  The runs with the three additions must stay in the ranges and do. Without them one of the 14 values misses: yearly
+  cooling of 650 is 6615 kWh against at most 6545.
 
-[Three dwellings beside EnergyPlus 26.2.0][beside] show what each optional input changes.
+Run `bash bench/hours/run.sh` in a built checkout on Linux x86_64 with glibc 2.39 or later to compare cooling from
+18:00 to 7:00 with EnergyPlus.
+
+[Three dwellings beside EnergyPlus 26.2.0][beside] show what each optional input changes. The same page compares
+set points by hour.
 
 [network]: https://doi.org/10.3390/en15114175
 [air]: https://handbook.ashrae.org/Handbooks/F25/IP/F25_Ch01/F25_Ch01_ip.aspx

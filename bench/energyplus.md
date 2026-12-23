@@ -72,3 +72,36 @@ Trials outside this library changed one thing at a time on top of `join: 'mass'`
 
 The first one takes the cooling peak of BESTEST 600 out of its range (7.14 kW against at most 6.83 kW). The
 circuit's inside film and its single mass per zone are constants of the published model and stay as they are.
+
+## Set points by hour
+
+Cooling to 24 °C from 18:00 to 7:00 beside cooling in every hour, heating at 20 °C throughout. `bench/hours` holds
+the rooms: 48 m² with 8 m² of glass, and three rooms of 24 m² in a row with 5, 3 and 5 m². Each comes with a light
+shell (plasterboard on insulation) and a heavy one (10 cm of block or concrete inside the insulation), in the
+Tampa, Chicago and Golden weather years that ship with EnergyPlus. Both programs hold the moisture of 24 °C at 50 %.
+`year` has all optional inputs except windows, ground and monthly shade, which these rooms do not need.
+
+The limit, set before the first run: the evening peak from 19:00, without the first hour after the start, lies
+within −5 to +15 % of EnergyPlus in every room. No constant of the model is fitted to these results.
+
+Percent from EnergyPlus, least to most over the four rooms of a row. The ratio is the evening peak over the peak
+of cooling in every hour.
+
+| Rooms | Peak, every hour | Evening peak from 19:00 | Ratio, EnergyPlus | Ratio, `year` | First hour |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Tampa, light | +0 to +4 | +0 to +4 | 0.89 to 1.06 | 0.86 to 1.08 | −29 to −26 |
+| Tampa, heavy | −1 to +7 | +5 to +7 | 1.32 to 1.46 | 1.39 to 1.49 | −43 to −38 |
+| Chicago, light | +1 to +4 | +2 to +6 | 0.95 to 1.19 | 0.93 to 1.24 | −29 to −26 |
+| Chicago, heavy | +0 to +8 | +5 to +7 | 1.34 to 1.50 | 1.39 to 1.47 | −39 to −34 |
+| Golden, light | −4 to +3 | −2 to +6 | 0.83 to 1.13 | 0.79 to 1.24 | −15 to −11 |
+| Golden, heavy | −4 to +10 | +4 to +7 | 1.36 to 1.53 | 1.44 to 1.49 | −6 to +6 |
+
+- The evening peak without the first hour is 2 % low to 7 % high. All 24 rooms meet the limit.
+- **The first hour is too low**, by up to 43 % in humid climates. `year` stores no moisture, so it misses what
+  gathers in the air while the unit is off. The sensible part alone is 18 % low to 6 % high, lower with the light
+  shell. That remainder was not traced to a cause. Do not judge a cool-down time by this hour.
+- Yearly cooling of the evening rooms is 15 % low to 15 % high: 1 to 15 % low with the light shell, 1 to 15 % high
+  with the heavy one.
+- Without the optional inputs the evening peak is 5 to 21 % high, and 16 % or more in 6 of the 24 rooms.
+
+One schedule was compared, for cooling, in rooms without windows that open or floors on soil.

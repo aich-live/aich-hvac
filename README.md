@@ -13,7 +13,8 @@ Estimate residential cooling loads, continuous outdoor airflow and fixed-rating 
 
 ## What it does
 
-- Estimate [annual energy and free-running comfort](./YEAR.md) with `year(input)`.
+- Estimate [annual energy and free-running comfort](./YEAR.md) with `year(input)`, with set points that are constant
+  or change by hour of the day.
 - Compute moist air properties using [ASHRAE Fundamentals 2025, chapter 1][air].
 - Calculate dwelling airflow by EN 16798-1:2019 Annex B, Table B.11 or ASHRAE 62.2-2013
   ([DOE §2.2, equation 2][us]).
@@ -35,7 +36,7 @@ Use SI units, including °C, m², L/s and W.
 - **Check equipment capacity.** Select the smallest unit that meets total demand and
   both the sensible and latent peaks at design conditions.
 
-The model assumes constant internal gains and omits schedules, ducts and heat recovery.
+The design-day model assumes constant internal gains and omits schedules, ducts and heat recovery.
 <!-- #endregion why -->
 
 ## Performance
@@ -183,13 +184,17 @@ Together these cover 22 cases. Three [example tests][examples] compare exact pri
 
 ## Limits
 <!-- #region limits -->
-This screening model assumes constant internal loads and fixed equipment capacities.
+The design-day model assumes constant internal loads and fixed equipment capacities.
 It omits heat recovery, schedules, duct losses, ground reflections and detailed thermal storage.
 
 `year` overestimates heating. Beside EnergyPlus 26.2.0 on [three dwellings in Madrid][beside], with all optional
 inputs, its heating peaks are 28 to 39 % high and its yearly heating is 5 to 61 % high. Cooling is within
 10 %: peaks 0 to 7 % high, yearly energy 3 % low to equal. Without the optional inputs cooling is 16 to 26 %
 high and heating 43 to 153 % high. The ground in that comparison is itself an approximation.
+
+With cooling from 18:00 to 7:00 only, `year` puts the peak after the first hour 2 % low to 7 % high in 24 simple rooms.
+The first hour itself comes out up to 43 % low, as `year` stores no moisture. Set points repeat every day: weekends
+and holidays cannot differ.
 
 Use project weather and sourced inputs. Allocate dwelling flows before summing rooms.
 Check local exhaust and national requirements separately.
