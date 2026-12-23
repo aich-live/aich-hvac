@@ -78,6 +78,7 @@ function network(input: YearInput, sky: Climate) {
 /** The circuit's conductances for the hour's envelope. */
 function conductances(s: State, i: number) {
   const op = s.opaque.ua[i]!
+  if (i > 0 && op === s.opaque.ua[i - 1] && s.hw === s.glass.ua[i]) return
   if (op >= s.ms) throw new RangeError('opaque UA >= mass conductance')
   s.hw = s.glass.ua[i]!
   s.em = op / (1 - op / s.ms)
@@ -131,7 +132,7 @@ function solve(states: State[]) {
       let rhs = s.intercept
       for (const link of s.links) rhs += link.ua * link.other.air
       const shift = throughCores(s)
-      rhs += s.inside * s.ms * shift / s.sd
+      if (s.behind > 0) rhs += s.inside * s.ms * shift / s.sd
       const air = settle(s, rhs)
       error = Math.max(error, Math.abs(s.air - air) * s.shared)
       s.air = air
