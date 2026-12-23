@@ -2,8 +2,10 @@
 
 Use `year(input)` for concept design. Supply one non-leap year in local standard time, starting
 January 1 at midnight. Each entry represents the following hour. The library performs no I/O.
-All fields below are required. A missing field or invalid network returns
-`{ status: 'not assessed', reason }` for the entire building.
+Every field in the example is required. `ground` paths, `outside` (with `longwave`, `cloud` or `windFrom` in the
+weather), `incidence`, `windows`, `skyLight` and the `join` of a wall are optional. A missing or impossible value or
+an invalid network returns `{ status: 'not assessed', reason }` for the entire building. A `reason` about the weather
+names the field and the hour, counted from 0.
 
 ```js
 import { year } from 'aich-hvac'
@@ -36,15 +38,20 @@ else console.log(conditioned.reason)
 - Supply site pressure (Pa) or altitude (m), latitude north and longitude east in degrees,
   UTC offset in hours east and ground reflectance from 0 to 1 (0.2 is common for grass
   and soil). Weather uses dry bulb °C, fractional RH, wind m/s and hourly
-  average direct normal and diffuse horizontal W/m².
+  average direct normal and diffuse horizontal W/m², each at most 2000. Fill gaps in the weather file first:
+  EPW files mark missing sunlight and longwave with 9999, which is refused, but missing dry bulbs with 99.9 and
+  missing wind with 999, which are not.
 - Give each zone a unique name. Supply total internal surface area and effective mass area in m²,
   effective capacity in J/K and initial mass temperature in °C. There is no warm-up.
 - Envelope areas are net m². Use U in W/(m² K), azimuth clockwise from north, tilt from upward
   horizontal in degrees and shaded fraction of incident energy removed. Supply glass SHGC or
   opaque solar absorptance and exterior combined film W/(m² K). Omit adiabatic paths.
-- List each partition once as `{ a: 'studio', b: 'hall', ua: 12 }`. Use effective air-to-air
-  conductance W/K. Add `join: 'mass'` to let the partition connect the mass behind the faces of both rooms, so
-  that the sun and radiant gains of one room warm the next. `ua` stays the same. Include partition mass in zone capacities only once across the building.
+- List each partition once as `{ a: 'studio', b: 'hall', ua: 12 }`. Use effective air-to-air conductance W/K. Add
+  `join: 'mass'` to let the partition connect the mass behind the faces of both rooms, so that the sun and
+  radiant gains of one room warm the next. `ua` stays the same and has to be below 1/(1/Mi + 1/Mj) with M = 9.1
+  massArea of each room. Close to that limit the solver slows down: at 95 % of it an eight-zone year takes about
+  seven times as long as with a small `ua`, and at 99.9 % it finds no result. Include partition mass in zone
+  capacities only once across the building.
 - Base outdoor dry-air flow in kg/s (including infiltration), internal sensible W and latent W
   each accept a nonnegative constant or 8760 values (array or Float64Array). Wind adds
   `windKgPerM * wind` kg/s. Supply a site-specific slope or explicitly set zero for prescribed flow.
@@ -74,12 +81,13 @@ else console.log(conditioned.reason)
   and 0. Without them the SHGC at normal incidence holds at every angle.
 - Add `outside: { roughness, emittance, wind, sky }` to an opaque or glass path to replace its constant film.
   Glass then needs `film`, the outside film contained in its `u`. `roughness` is 1 for glass, 1.13 for planed
-  wood, 1.52 for concrete, 1.67 for brick and 2.17 for stucco. `emittance` is about 0.9 (0.84 for glass).
+  wood, 1.52 for concrete, 1.67 for brick and 2.17 for stucco. `emittance` is above 0, about 0.9 (0.84 for glass).
   `wind` is the wind at the face over the wind in the weather, for example
   (δ₀/10)^a₀ × (height/δ)^a with a₀ 0.14 and δ₀ 270 m for an open station, and a 0.22 and δ 370 m in suburbs.
   `sky` is the share of its sky that nothing hides, from 0 to 1.
-- Each weather hour then needs `longwave`, the sky's downward W/m², or `cloud`, the opaque cloud cover from 0 to
-  1 to estimate it from. `windFrom` in degrees tells windward from leeward. Without it the two are averaged.
+- Each weather hour then needs `longwave`, the sky's downward W/m² (at most 1000), or `cloud`, the opaque cloud
+  cover from 0 to 1 to estimate it from. The estimate needs moisture in the air, so `rh` 0 is refused with it.
+  `windFrom` in degrees tells windward from leeward. Without it the two are averaged.
 - Choose `massArea` and `capacity` from the inside layers that exchange heat within a day, up to about
   10 cm deep or the first insulation. Lightweight rooms have much less than concrete ones.
 
@@ -128,10 +136,12 @@ its own angle, sky and ground light the mean over a hemisphere of equal radiance
 With `outside`, sunlight on an opaque face raises its outside temperature instead. Add ground reflection as
 reflectance × (DHI + DNI × sun height) × (1 − cos tilt)/2.
 With `skyLight: 'perez'` the sky's part, DHI × (1 + cos tilt)/2, becomes DHI times the positive part of
-(1 − F1)(1 + cos tilt)/2 + F1 a/max(0.087, cos z) + F2 sin tilt, with a the cosine between sun and plane (or 0)
-and z the sun's angle from the vertical. F1 and F2 follow [Perez et al. 1990][perez] with the coefficients of
-the [EnergyPlus reference][plus], section 5.3.1 and table 5.3, and the relative air mass of its equation 5.7.
-F1 is never negative. `incidence` counts all of this light as scattered and `shaded` covers it with the rest.
+(1 − F1)(1 + cos tilt)/2 + F1 a/max(0.087, cos z) + F2 sin tilt, with a the cosine between sun and plane (or 0) and z
+the sun's angle from the vertical. F1 and F2 follow [Perez et al. 1990][perez] with the coefficients of the
+[EnergyPlus reference][plus], section 5.3.1 and table 5.3, and the relative air mass of its equation 5.7.
+EnergyPlus also scales that air mass by altitude and this library does not: at 1829 m vertical faces get 1.8 to
+3.0 % less sky light over the year. F1 is never negative. `incidence` counts all of this light as scattered and
+`shaded` covers it with the rest.
 Only paths with `outside` exchange longwave radiation with the sky.
 
 For those paths U becomes 1/(1/u − 1/film + 1/h) with h from the [EnergyPlus reference][plus]. Convection is
@@ -184,7 +194,8 @@ Run `bash bench/run.sh` on Linux with Node 22+, baseline Git history and network
 and the pinned [Denver weather][weather]. It checks legacy design and solar JSON against
 9f21b0a, runs the package gate and site build and measures 19 warm eight-zone runs after six
 warmups. Compare the printed result digest between CPU architectures with matching Node versions.
-The median target is below 50 ms on a single JS thread.
+The median target is below 50 ms on a single JS thread. With all optional inputs in every zone the same eight zones
+take 186 ms against 29 ms without them on a Xeon 8255C.
 
 The script reports each historical [reference range][results] for annual heating and cooling
 and hourly peaks. Any miss exits nonzero. [NREL BESTEST][cases] sections 1.4 and 1.6,
