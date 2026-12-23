@@ -48,7 +48,11 @@ else console.log(conditioned.reason)
 - Base outdoor dry-air flow in kg/s (including infiltration), internal sensible W and latent W
   each accept a nonnegative constant or 8760 values (array or Float64Array). Wind adds
   `windKgPerM * wind` kg/s. Supply a site-specific slope or explicitly set zero for prescribed flow.
-  This linear input model does not determine window opening, pressure or occupant air speed.
+  This linear input model does not determine pressure or occupant air speed.
+- Add `windows: { above: 24, dryKgPerS: 0.3 }` to a zone whose windows people open by the temperature indoors.
+  They open while the room is warmer than `above` and than outdoors, as far as it takes to hold `above` (or
+  outdoor temperature, if higher), up to a flow of `dryKgPerS`, a constant or 8760 values. Volume in m³ × air
+  changes per hour × dry-air density/3600 gives that flow. It is a stated flow, not one derived from openings.
 - Ideal controls use air heating and cooling set points in °C, maximum kg water/kg dry air
   and positive constant COPs. Free operation has no conditioning or moisture removal.
   Supply operative temperature limits in °C in either mode.
@@ -102,6 +106,8 @@ leaves out the mass conductances that lie in series with it, as E does for the e
 between two surface nodes is UA times their difference.
 Eliminate m and s, then solve coupled air temperatures by projected Gauss-Seidel.
 Clamp each ideal air temperature to its deadband and recover H from the air equation.
+Open windows add a conductance between zero and that of their full flow to V. The hour takes the smallest one
+that keeps t at or below the opening temperature, or all of it, and H removes only the rest.
 Free air has H = 0. The solver rejects nonconvergence or an absolute hourly sensible balance
 residual of 0.00001 W or more. Only the admitted gains A + (f + g) B enter this balance.
 For the mass node, e is the mean of the outside temperatures of the opaque paths weighted by UA: the ground's
@@ -148,7 +154,8 @@ differences. Reported temperatures remain estimates when those assumptions break
 An assessed result contains zones in input order. Arrays contain 8760 values each.
 
 - `air` and `operative` are °C. `above` counts strictly warmer operative hours per supplied limit.
-- `sensible` is signed W (positive heating), `latent` is positive removal W, `wallGain` is net
+- `windowKgPerS` is the dry air that open windows admit.
+  `sensible` is signed W (positive heating), `latent` is positive removal W, `wallGain` is net
   inward partition W and `balance` is residual W. Free mode reports zero delivered loads.
 - Heating is positive sensible. Cooling combines negative sensible magnitude with latent.
   Divide each by its COP and sum for electrical input. Sum hourly W divided by 1000 for

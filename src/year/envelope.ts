@@ -22,7 +22,7 @@ function ground(to: Side, p: Extract<Exposure, { kind: 'ground' }>, ua: number, 
 
 type Lit = Exclude<Exposure, { kind: 'ground' }>
 
-/** The film inside `u` gives way to the hour's own. Sunlight on an opaque face warms its outside temperature. */
+/** The film inside `u` gives way to the hour's own. Sunlight warms the outside temperature. */
 function exposed(to: Side, p: Lit, sky: Climate, absorbed: Float64Array) {
   const resistance = range(1 / p.u - 1 / range(p.film!, 'film', positive),
     'resistance inside film', positive, Infinity)

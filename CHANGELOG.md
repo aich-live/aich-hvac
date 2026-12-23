@@ -10,6 +10,8 @@ Results for inputs without the additions below are the same bits as in 0.2.0.
 - Add `incidence` to glass: factors on the SHGC at ten angles from the normal.
 - Accept `shaded` by month or by hour as well as one share for the year.
 - Add `join: 'mass'` to partitions, which connects the mass behind the faces of two rooms instead of their air.
+- Add `windows` to zones: outdoor air admitted while the room is warmer than a chosen temperature and than
+  outdoors. Results gain `windowKgPerS`.
 
 ## 0.2.0
 

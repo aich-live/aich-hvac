@@ -4,6 +4,7 @@ import { climate } from './climate.js'
 import { simulate } from './model.js'
 import type { YearInput } from './input.js'
 export type * from './input.js'
+export type { Outside } from './outside.js'
 
 export function year(input: YearInput) {
   try {

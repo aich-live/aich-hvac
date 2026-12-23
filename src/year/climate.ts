@@ -70,7 +70,7 @@ export function climate(input: YearInput) {
     cache.set(key, watts)
     return watts
   }
-  /** The part of the irradiation that comes straight from the sun, with the cosine of its angle to the normal. */
+  /** The part of the irradiation that comes straight from the sun, and the cosine of its angle. */
   function beam(p: Plane, i: number) {
     const s = positions[i]!
     const cosine = s.up > 0 ? incident(s, p, { dni: 1, dhi: 0 }) : 0

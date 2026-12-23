@@ -22,6 +22,9 @@ function state(z: Zone, sky: Climate) {
     z, glass, opaque, solar, flow, gains, moisture, links, cores: [] as Link[],
     ms: 9.1 * z.massArea, inside: 3.45 * z.totalArea, storage: 2 * z.capacity / 3600,
     fm: z.massArea / z.totalArea, fs: 0, hw: 0, em: 0, md: 0, sd: 0,
+    windows: schedule(z.windows ? z.windows.dryKgPerS : 0, 'windows dryKgPerS'),
+    above: z.windows?.above ?? Infinity,
+    from: Infinity, open: 0, outdoors: 0,
     low: c.kind === 'ideal' ? c.heat : -Infinity,
     high: c.kind === 'ideal' ? c.cool : Infinity,
     mass: z.initialMass, air: z.initialMass, shared: 0, behind: 0, mean: z.initialMass, vent: 0, kg: 0,
@@ -37,6 +40,7 @@ function output(z: Zone) {
     name: z.name, air: new Float64Array(hours), operative: new Float64Array(hours),
     sensible: new Float64Array(hours), latent: new Float64Array(hours),
     balance: new Float64Array(hours), wallGain: new Float64Array(hours),
+    windowKgPerS: new Float64Array(hours),
     heatingKWh: 0, coolingKWh: 0, latentKWh: 0, electricityKWh: 0,
     peakHeatingW: 0, peakCoolingW: 0, peakElectricW: 0,
     above: z.limits.map(limit => ({ limit, hours: 0 })),
@@ -87,12 +91,24 @@ function prepare(s: State, sky: Climate, i: number) {
   const w = sky.weather[i]!
   s.kg = s.flow[i]! + w.wind * s.z.windKgPerM
   s.vent = s.kg * (1006 + 1860 * sky.ratio[i]!)
+  s.open = s.windows[i]! * (1006 + 1860 * sky.ratio[i]!)
+  s.outdoors = w.dry
+  s.from = Math.max(s.above, w.dry)
   const convective = s.gains[i]! / 2
   const radiant = convective + s.solar[i]!
   s.massBase = (s.storage * s.mass + s.em * (w.dry + s.opaque.lift[i]!) + s.fm * radiant) / s.md
   s.surfaceBase = (s.ms * s.massBase + s.hw * (w.dry + s.glass.lift[i]!) + s.fs * radiant) / s.sd
   s.intercept = s.inside * s.surfaceBase + s.vent * w.dry + convective
   s.diagonal = s.inside * (1 - s.inside / s.sd) + s.vent + s.shared
+}
+
+/** The room's air: windows open just far enough to hold `from`, or fully, before the thermostat acts. */
+function settle(s: State, rhs: number) {
+  let air = rhs / s.diagonal
+  if (s.open > 0 && air > s.from) {
+    air = Math.max(s.from, (rhs + s.open * s.outdoors) / (s.diagonal + s.open))
+  }
+  return Math.min(s.high, Math.max(s.low, air))
 }
 
 /** How far the masses of the other rooms raise this room's mass node before its surface responds. */
@@ -115,7 +131,7 @@ function solve(states: State[]) {
       for (const link of s.links) rhs += link.ua * link.other.air
       const shift = throughCores(s)
       rhs += s.inside * s.ms * shift / s.sd
-      const air = Math.min(s.high, Math.max(s.low, rhs / s.diagonal))
+      const air = settle(s, rhs)
       error = Math.max(error, Math.abs(s.air - air) * s.shared)
       s.air = air
       const mean = s.massBase + shift + s.ms * surfaceOf(s, shift) / s.md
@@ -142,11 +158,11 @@ function comfort(s: State, i: number, operative: number, prior: number) {
   }
 }
 
-function energy(s: State, i: number, need: number, ratio: number) {
+function energy(s: State, i: number, need: number, kg: number, ratio: number) {
   const c = s.z.control
   if (c.kind === 'free') return
   const o = s.output
-  const vapor = s.kg * (ratio - c.maxRatio) * (2501000 + 1860 * s.air)
+  const vapor = kg * (ratio - c.maxRatio) * (2501000 + 1860 * s.air)
   const latent = Math.max(0, vapor + s.moisture[i]!)
   const heat = Math.max(0, need)
   const cool = Math.max(0, -need) + latent
@@ -177,15 +193,20 @@ function finish(s: State, sky: Climate, i: number) {
   const ventilation = s.vent * (outside - s.air)
   const half = s.gains[i]! / 2
   const demand = s.inside * (s.air - surface) - ventilation - half - wall
-  const need = s.air === s.low || s.air === s.high ? demand : 0
-  energy(s, i, need, sky.ratio[i]!)
+  // Open windows remove what they can of the surplus. The thermostat meets the rest.
+  const reach = s.air >= s.from ? s.open * (s.air - outside) : 0
+  const aired = Math.min(reach, Math.max(0, -demand))
+  const need = s.air === s.low || s.air === s.high ? demand + aired : 0
+  const opened = aired > 0 ? s.windows[i]! * aired / reach : 0
+  energy(s, i, need, s.kg + opened, sky.ratio[i]!)
   const gains = half + (s.fm + s.fs) * (half + s.solar[i]!)
   const envelopeGain = s.hw * (outside + s.glass.lift[i]! - surface) +
     s.em * (outside + s.opaque.lift[i]! - mean)
-  const residual = envelopeGain + gains + ventilation + need + wall + core - s.storage * (mean - s.mass)
+  const residual = envelopeGain + gains + ventilation - aired + need + wall + core - s.storage * (mean - s.mass)
   if (!(Math.abs(residual) < 1e-5)) throw new RangeError('hourly heat balance ' + i)
   o.balance[i] = residual
   o.wallGain[i] = wall + core
+  o.windowKgPerS[i] = opened
   o.air[i] = s.air
   o.operative[i] = operative
   s.mass = 2 * mean - s.mass

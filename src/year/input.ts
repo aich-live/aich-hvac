@@ -8,9 +8,20 @@ import type { Outside } from './outside.js'
 export type Schedule = number | readonly number[] | Float64Array
 /** One value for the year, 12 calendar months or 8760 hours. */
 export type Series = number | readonly number[] | Float64Array
+export interface Glazed {
+  kind: 'glass'
+  shgc: number
+  film?: number
+  incidence?: readonly number[]
+}
 export type Exposure = Plane & { u: number, shaded: Series, outside?: Outside } & (
-  { kind: 'glass', shgc: number, film?: number, incidence?: readonly number[] } | { kind: 'opaque', absorptance: number, film: number }
+  Glazed | { kind: 'opaque', absorptance: number, film: number }
 ) | { kind: 'ground', area: number, u: number, temperature: Series }
+/** Windows opened while the room is warmer than `above` and than outdoors, up to a flow of dry air. */
+export interface Windows {
+  above: number
+  dryKgPerS: Schedule
+}
 export interface Zone {
   name: string
   totalArea: number
@@ -20,6 +31,7 @@ export interface Zone {
   envelope: readonly Exposure[]
   dryKgPerS: Schedule
   windKgPerM: number
+  windows?: Windows
   sensible: Schedule
   latent: Schedule
   limits: readonly number[]
@@ -99,6 +111,7 @@ export function validate(z: Zone) {
   range(z.capacity, 'capacity', positive)
   range(z.initialMass, 'initialMass', -Infinity)
   range(z.windKgPerM, 'windKgPerM')
+  if (z.windows) range(z.windows.above, 'windows above', -100)
   for (const limit of list(z.limits, 'limits')) range(limit, 'limit', -Infinity)
   const c = z.control
   if (c?.kind === 'ideal') {
