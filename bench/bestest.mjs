@@ -1,18 +1,32 @@
 // NREL/TP-472-6231, Tables 1-3 through 1-7, 1-14, 1-15 and 1-17.
+// Each case runs with the inputs of 0.2.0 and again with outside faces and glass by angle of incidence.
+// The weather file holds neither longwave nor cloud cover, so half cover stands in for the second run.
 // Historical program ranges from LBNL BESTEST Case600 and Case900 (see YEAR.md).
 import { readFileSync } from 'node:fs'
 import { year } from 'aich-hvac'
 
 const weather = readFileSync(process.argv[2], 'utf8').trim().split('\n').slice(8).map(line => {
   const f = line.split(',').map(Number)
-  return { dry: f[6], rh: f[8] / 100, dni: f[14], dhi: f[15], wind: f[21] }
+  return { dry: f[6], rh: f[8] / 100, dni: f[14], dhi: f[15], wind: f[21], windFrom: f[20], cloud: 0.5 }
 })
 
 function opaque(area, u, azimuth, tilt) {
   return { kind: 'opaque', area, u, azimuth, tilt, shaded: 0, film: 29.3, absorptance: 0.6 }
 }
 
-function example(id) {
+// Clear double glazing by EnergyPlus Engineering Reference 26.2 §7.7.4 for U 3 and SHGC 0.787.
+const incidence = [1, 0.9966, 0.9895, 0.983, 0.9731, 0.9389, 0.8456, 0.6582, 0.3655, 0]
+// Wind at half the height of the walls in flat open country, §4.1.5.
+const wind = (1.35 / 10) ** 0.14
+
+function refined(path) {
+  if (path.tilt === 180) return path
+  const glass = path.kind === 'glass'
+  const outside = { roughness: glass ? 1 : 1.52, emittance: glass ? 0.84 : 0.9, wind, sky: 1 }
+  return glass ? { ...path, outside, incidence, film: 29.3 } : { ...path, outside }
+}
+
+function example(id, refine) {
   const heavy = id === 900
   const wall = heavy ? 0.512 : 0.514
   const wallMass = heavy ? 0.1 * 1400 * 1000 : 0.012 * 950 * 840
@@ -29,6 +43,7 @@ function example(id) {
       { kind: 'glass', area: 12, azimuth: 180, tilt: 90, u: 3, shgc: 0.787, shaded: 0 }
     ]
   }
+  if (refine) zone.envelope = zone.envelope.map(refined)
   const result = year({ weather, latitude: 39.8, longitude: -104.9, utcOffset: -7, groundReflectance: 0.2,
     site: { altitude: 1609 }, zones: [zone], walls: [] })
   if (result.status !== 'assessed') throw new Error(result.reason)
@@ -36,11 +51,15 @@ function example(id) {
 }
 
 function compare(id, ranges) {
-  const result = example(id)
+  for (const refine of [false, true]) check(id, refine, ranges)
+}
+
+function check(id, refine, ranges) {
+  const result = example(id, refine)
   for (const [name, [min, max]] of Object.entries(ranges)) {
     const value = result[name]
     const within = value >= min && value <= max
-    console.log({ id, name, value, min, max, within })
+    console.log({ id, refine, name, value, min, max, within })
     if (!within) process.exitCode = 1
   }
 }

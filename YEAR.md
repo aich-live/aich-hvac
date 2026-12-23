@@ -68,7 +68,7 @@ else console.log(conditioned.reason)
   12 calendar months or 8760 hours. Fixed shade differs so much between winter and summer that one share for
   the year misplaces heating and cooling.
 - Give glass `incidence`, ten factors on `shgc` for light at 0°, 10° … 90° from its normal, starting with 1.
-  Glazing data sheets list them. Clear double glazing has about 1, 1, 0.99, 0.98, 0.97, 0.94, 0.85, 0.66, 0.37
+  Glazing data sheets list them. By section 7.7.4 of the [EnergyPlus reference][plus] clear double glazing has about 1, 1, 0.99, 0.98, 0.97, 0.94, 0.85, 0.66, 0.37
   and 0. Without them the SHGC at normal incidence holds at every angle.
 - Add `outside: { roughness, emittance, wind, sky }` to an opaque or glass path to replace its constant film.
   Glass then needs `film`, the outside film contained in its `u`. `roughness` is 1 for glass, 1.13 for planed
@@ -111,7 +111,8 @@ that keeps t at or below the opening temperature, or all of it, and H removes on
 Free air has H = 0. The solver rejects nonconvergence or an absolute hourly sensible balance
 residual of 0.00001 W or more. Only the admitted gains A + (f + g) B enter this balance.
 For the mass node, e is the mean of the outside temperatures of the opaque paths weighted by UA: the ground's
-for ground paths, outdoor air for the rest.
+for ground paths, that of the outer face for paths with `outside`, outdoor air for the rest. The same mean over
+the glass replaces e in W (e − s).
 At steady state O multiplies the outdoor-to-surface difference. The room air film is in series.
 
 Solar uses the existing [NOAA][solar] projection at the hour midpoint, isotropic sky and zero
@@ -185,14 +186,19 @@ the 0.2 of ASHRAE 140. Model reductions include:
 
 - Sum exposed inner layer thickness × density × specific heat × area for C. Use opaque area for
   effective mass area, 20 °C initial mass and tabulated infiltration conductance divided by dry cp.
-- Use the normal-incidence SHGC at every angle, insulated floor facing outdoors and the 5R1C
+- Use the normal-incidence SHGC at every angle and constant outside films, insulated floor facing outdoors and the 5R1C
   equal gain split instead of the reference 60% radiant split. Set the humidity cap above outdoor
   ratios to isolate sensible loads. The comparison measures model error, without claiming certification.
+- A second run of each case adds `outside` and `incidence`. The weather file holds neither longwave nor cloud
+  cover, so it assumes half cover. Both runs must stay in the ranges.
+
+[Three dwellings beside EnergyPlus 26.2.0][beside] show what each optional input changes.
 
 [network]: https://doi.org/10.3390/en15114175
 [air]: https://handbook.ashrae.org/Handbooks/F25/IP/F25_Ch01/F25_Ch01_ip.aspx
 [solar]: https://www.gml.noaa.gov/grad/solcalc/solareqns.PDF
 [loads]: https://handbook.ashrae.org/Handbooks/F21/SI/f21_ch18/f21_ch18_si.aspx
+[beside]: https://github.com/aich-live/aich-hvac/blob/main/bench/energyplus.md
 [plus]: https://github.com/NatLabRockies/EnergyPlus/releases/tag/v26.2.0
 [adaptive]: https://ashrae.org/technical-resources/standards-and-guidelines/standards-addenda
 [cases]: https://www.osti.gov/servlets/purl/90674

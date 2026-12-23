@@ -18,3 +18,41 @@ hour of the sum of its zones. Cooling is sensible plus latent.
 4. A call without the new inputs returns the same bits as 0.2.0.
 
 No constant of the model is fitted to these results.
+
+## Results
+
+Percent from EnergyPlus for the dwellings of 60 / 174 / 294 m². Each row keeps the inputs of the rows above.
+
+| Inputs | Heating peak | Cooling peak | Heating | Cooling |
+| --- | ---: | ---: | ---: | ---: |
+| EnergyPlus, kW and kWh | 0.97 / 1.94 / 2.75 | 3.92 / 8.35 / 11.53 | 684 / 786 / 855 | 8679 / 19179 / 27399 |
+| Those of 0.2.0 | +59 / +76 / +75 | +26 / +20 / +23 | +43 / +119 / +153 | +17 / +16 / +17 |
+| `ground` paths | +28 / +34 / +52 | +17 / +12 / +18 | −1 / +18 / +78 | +12 / +10 / +14 |
+| `outside` with measured longwave | +33 / +29 / +46 | +14 / +8 / +13 | −5 / +25 / +89 | +8 / +5 / +9 |
+| `incidence`, monthly `shaded` | +32 / +30 / +42 | +5 / +2 / +6 | +3 / +40 / +101 | −1 / −3 / −1 |
+| `join: 'mass'` | +30 / +31 / +44 | +5 / +2 / +6 | +4 / +38 / +94 | −1 / −3 / −1 |
+
+1. Cooling peak and cooling energy meet the 10 % in every dwelling. No zone differs by more than 5 % in cooling
+   energy or 13 % in cooling peak. Heating peak misses it in all three and heating energy in two of them.
+   `year` overstates heating.
+2. Two zones of the largest dwelling miss the limit of 5 points, both in heating energy: +110 % against +82 %
+   (EnergyPlus 175 kWh) and +100 % against +76 % (60 kWh).
+3. BESTEST 600 and 900 stay in every range with and without the new inputs.
+4. The digests in `test/unchanged.test.js` hold.
+
+With heating at 20 °C, no cooling and windows of 5 air changes per hour above 24 °C, EnergyPlus counts
+3171 / 3288 / 3424 hours in the adaptive band of ASHRAE 55-2010 Addendum c and `year` 3233 / 3484 / 3625. The
+operative temperatures of a zone differ by 0.4 to 1.0 K (root mean square over the year).
+
+## What remains in heating
+
+Trials outside this library changed one thing at a time on top of the last row, heating peak and energy:
+
+| Trial | Heating peak | Heating |
+| --- | ---: | ---: |
+| Inside convection that weakens with the temperature difference, as TARP has it | +17 / +12 / +22 | −20 / +1 / +43 |
+| Sky light brighter around the sun and at the horizon (Perez) | +28 / +28 / +39 | +5 / +26 / +61 |
+| Heat stored 25 cm deep in the layers instead of 10 cm | +9 / +13 / +24 | −13 / +20 / +68 |
+
+The first one takes the cooling peak of BESTEST 600 out of its range (7.14 kW against at most 6.83 kW). The
+circuit's inside film and its single mass per zone are constants of the published model and stay as they are.
