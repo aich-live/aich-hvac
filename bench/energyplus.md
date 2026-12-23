@@ -46,6 +46,21 @@ operative temperatures of a zone differ by 0.4 to 1.0 K (root mean square over t
 
 The monthly `shaded` shares were found for an evenly bright sky and used in the last row as well.
 
+## What to expect of `year`
+
+With all optional inputs, for these dwellings:
+
+- **Cooling is within 10 %**: peaks 0 to 7 % high, energy 3 % low to equal.
+- **Heating is an overestimate**: peaks 28 to 39 % high, yearly energy 5 to 61 % high.
+
+Without them, cooling is 16 to 26 % high and heating 43 to 153 % high.
+
+EnergyPlus is a yardstick and not a measurement, and its ground is approximate here: a steady soil resistance
+between the floor and the monthly mean outdoor air of three months earlier, checked neither against a detailed
+ground model nor against a house. Both programs received that ground, so its error does not show in the
+percentages. It matters most for heating: with outdoor air under the floor instead, EnergyPlus's own yearly
+heating rises from 684 / 786 / 855 to 932 / 1481 / 1371 kWh. One climate and one weather year were compared.
+
 ## What remains in heating
 
 Trials outside this library changed one thing at a time on top of `join: 'mass'`, heating peak and energy:

@@ -179,6 +179,12 @@ Together these cover 22 cases. Three [example tests][examples] compare exact pri
 <!-- #region limits -->
 This screening model assumes constant internal loads and fixed equipment capacities.
 It omits heat recovery, schedules, duct losses, ground reflections and detailed thermal storage.
+
+`year` overestimates heating. Beside EnergyPlus 26.2.0 on [three dwellings in Madrid][beside], with all optional
+inputs, its heating peaks are 28 to 39 % high and its yearly heating is 5 to 61 % high. Cooling is within
+10 %: peaks 0 to 7 % high, yearly energy 3 % low to equal. Without the optional inputs cooling is 16 to 26 %
+high and heating 43 to 153 % high. The ground in that comparison is itself an approximation.
+
 Use project weather and sourced inputs. Allocate dwelling flows before summing rooms.
 Check local exhaust and national requirements separately.
 <!-- #endregion limits -->
@@ -207,6 +213,7 @@ The standards belong to their respective owners. The @stdlib numerical dependenc
 [us]: https://www1.eere.energy.gov/buildings/publications/pdfs/building_america/measure_guide_ventilation_systems.pdf#page=15
 [nrel]: https://www.nrel.gov/docs/fy14osti/60675.pdf#page=18
 [ci]: https://github.com/aich-live/aich-hvac/actions/workflows/ci.yml
+[beside]: https://github.com/aich-live/aich-hvac/blob/main/bench/energyplus.md
 [reference]: https://github.com/aich-live/aich-hvac/blob/main/test/reference.test.js
 [design]: https://github.com/aich-live/aich-hvac/blob/main/test/design.test.js
 [entry]: https://github.com/aich-live/aich-hvac/blob/main/test/entry.test.js
