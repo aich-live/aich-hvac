@@ -1,7 +1,7 @@
 // Nodal form of the 5R1C circuit in Energies 15 (2022) 4175, Fig. 1 and Eqs. 3–17.
 // Eliminate mass and surface locally, then solve the shared air-node equations.
 import { range } from '../range.js'
-import { hours, list, positive, schedule, validate, type YearInput, type Zone } from './input.js'
+import { bound, hours, list, positive, schedule, validate, type YearInput, type Zone } from './input.js'
 import type { Climate } from './climate.js'
 import { envelope } from './envelope.js'
 
@@ -26,8 +26,8 @@ function state(z: Zone, sky: Climate) {
     windows: z.windows ? schedule(z.windows.dryKgPerS, 'windows dryKgPerS') : undefined,
     above: z.windows?.above ?? Infinity,
     from: Infinity, open: 0, outdoors: 0,
-    low: c.kind === 'ideal' ? c.heat : -Infinity,
-    high: c.kind === 'ideal' ? c.cool : Infinity,
+    low: c.kind === 'ideal' ? bound(c.heat, 0, -Infinity) : -Infinity,
+    high: c.kind === 'ideal' ? bound(c.cool, 0, Infinity) : Infinity,
     mass: z.initialMass, air: z.initialMass, shared: 0, behind: 0, mean: z.initialMass, vent: 0, kg: 0,
     intercept: 0, surfaceBase: 0, massBase: 0, diagonal: 0,
     output: output(z)
@@ -192,7 +192,8 @@ function energy(s: State, i: number, need: number, kg: number, ratio: number) {
   if (c.kind === 'free') return
   const o = s.output
   const vapor = kg * (ratio - c.maxRatio) * (2501000 + 1860 * s.air)
-  const latent = Math.max(0, vapor + s.moisture[i]!)
+  // Only cooling removes moisture, so none leaves in an hour without a cooling set point.
+  const latent = s.high < Infinity ? Math.max(0, vapor + s.moisture[i]!) : 0
   const heat = Math.max(0, need)
   const cool = Math.max(0, -need) + latent
   const electric = heat / c.heatCOP + cool / c.coolCOP
@@ -240,9 +241,24 @@ function finish(s: State, sky: Climate, i: number) {
   comfort(s, i, operative, sky.preceding[Math.floor(i / 24)]!)
 }
 
+/** Whether the set points change during the day. */
+function scheduled({ z: { control: c } }: State) {
+  return c.kind === 'ideal' && (Array.isArray(c.heat) || Array.isArray(c.cool))
+}
+
+function hold(s: State, hour: number) {
+  const c = s.z.control
+  if (c.kind === 'free') return
+  s.low = bound(c.heat, hour, -Infinity)
+  s.high = bound(c.cool, hour, Infinity)
+}
+
 export function simulate(input: YearInput, sky: Climate) {
   const states = network(input, sky)
+  // Constant set points stay as they are, so a building without a schedule loses no time.
+  const changing = states.filter(scheduled)
   for (let i = 0; i < hours; i++) {
+    for (const s of changing) hold(s, i % 24)
     for (const s of states) prepare(s, sky, i)
     solve(states)
     for (const s of states) finish(s, sky, i)

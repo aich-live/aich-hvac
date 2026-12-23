@@ -22,6 +22,8 @@ export interface Windows {
   above: number
   dryKgPerS: Schedule
 }
+/** °C in every hour, or 24 values by hour of the day from midnight. `null` leaves the unit off. */
+export type SetPoint = number | null | readonly (number | null)[]
 export interface Zone {
   name: string
   totalArea: number
@@ -37,8 +39,8 @@ export interface Zone {
   limits: readonly number[]
   control: { kind: 'free', adaptiveEligible: boolean } | {
     kind: 'ideal'
-    heat: number
-    cool: number
+    heat: SetPoint
+    cool: SetPoint
     maxRatio: number
     heatCOP: number
     coolCOP: number
@@ -115,6 +117,18 @@ export function series(value: Series, key: string, low = 0, high = Infinity) {
   return result
 }
 
+/** The set point of an hour of the day, or `off`, a bound that the air never reaches. */
+export function bound(value: SetPoint, hour: number, off: number) {
+  return (typeof value === 'number' || value === null ? value : value[hour]) ?? off
+}
+
+function setPoints(value: SetPoint, key: string) {
+  if (Array.isArray(value) && value.length !== 24) throw new RangeError(key + ' length')
+  for (const point of Array.isArray(value) ? value : [value]) {
+    if (point !== null) range(point, key, -Infinity)
+  }
+}
+
 export function validate(z: Zone) {
   if (typeof z.name !== 'string' || !z.name.trim()) throw new RangeError('zone name')
   range(z.totalArea, 'totalArea', positive)
@@ -126,8 +140,11 @@ export function validate(z: Zone) {
   for (const limit of list(z.limits, 'limits')) range(limit, 'limit', -Infinity)
   const c = z.control
   if (c?.kind === 'ideal') {
-    range(c.heat, 'heat', -Infinity)
-    range(c.cool, 'cool', c.heat)
+    setPoints(c.heat, 'heat')
+    setPoints(c.cool, 'cool')
+    for (let hour = 0; hour < 24; hour++) {
+      if (bound(c.cool, hour, Infinity) < bound(c.heat, hour, -Infinity)) throw new RangeError('cool')
+    }
     range(c.maxRatio, 'maxRatio')
     range(c.heatCOP, 'heatCOP', positive)
     range(c.coolCOP, 'coolCOP', positive)

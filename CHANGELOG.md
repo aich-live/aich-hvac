@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+Results for constant set points are the same bits as in 0.3.0.
+
+- Accept `heat` and `cool` of an ideal control as 24 set points by hour of the day as well as one for the year.
+  `null` turns the unit off, for an hour or for good: the zone gets no heat, or neither cooling nor moisture
+  removal, and its temperature floats.
+- Add BESTEST 640, 650, 940 and 950 and a comparison of evening cooling with EnergyPlus.
+
 ## 0.3.0 (2026-12-23)
 
 Results for inputs without the additions below are the same bits as in 0.2.0, apart from the refused sunlight.
