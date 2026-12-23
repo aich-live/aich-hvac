@@ -19,7 +19,7 @@ function near(actual, expected, tolerance = 1e-6) {
 
 function still(dry) {
   const input = building(1, dry)
-  Object.assign(input.zones[0], { dryKgPerS: 0, sensible: 0, latent: 0 })
+  Object.assign(input.zones[0], { dryKgPerS: 0, windKgPerM: 0, sensible: 0, latent: 0 })
   return input
 }
 
@@ -59,4 +59,65 @@ test('an incomplete ground temperature earns no result', () => {
     path.temperature = temperature
     assert.deepEqual(year(input), { status: 'not assessed', reason })
   }
+})
+
+const face = { roughness: 1.52, emittance: 0.9, wind: 0.5, sky: 1 }
+const boltzmann = 5.6697e-8
+
+function outdoors(input, fields) {
+  for (const w of input.weather) Object.assign(w, fields)
+  for (const p of input.zones[0].envelope) Object.assign(p, { film: 20, outside: { ...face } })
+  return input
+}
+
+test('under a sky at air temperature the film is wind over a rough face plus blackbody exchange', () => {
+  const t = 283.15
+  const input = outdoors(still(10), { wind: 4, windFrom: 0, longwave: boltzmann * t ** 4 })
+  const z = input.zones[0]
+  z.envelope.pop()
+  const film = 1.52 * 3.26 * 2 ** 0.89 + 4 * 0.9 * boltzmann * t ** 3
+  const ua = 30 / (1 / 0.4 - 1 / 20 + 1 / film)
+  near(run(input)[0].sensible.at(-1), 10 / (1 / ua + 1 / (3.45 * z.totalArea)), 1e-3)
+})
+
+test('a leeward face loses less than a windward one and an unknown direction lies between', () => {
+  const heat = windFrom => {
+    const input = outdoors(still(0), { wind: 8, longwave: 300, windFrom })
+    Object.assign(input.zones[0].envelope[1], { azimuth: 0, u: 5.8, film: 20 })
+    return run(input)[0].heatingKWh
+  }
+  assert.ok(heat(180) < heat(undefined) && heat(undefined) < heat(0))
+})
+
+test('the estimated sky meets the example of the EnergyPlus reference: 20 °C, dew point 10 °C, clear', () => {
+  const rh = 0.52515
+  const estimated = outdoors(still(20), { rh, cloud: 0 })
+  const given = outdoors(still(20), { rh, longwave: 341.2 })
+  near(run(estimated)[0].operative.at(-1), run(given)[0].operative.at(-1), 2e-3)
+  assert.ok(run(outdoors(still(20), { rh, cloud: 1 }))[0].heatingKWh < run(given)[0].heatingKWh)
+})
+
+test('shelter from the sky lowers heating and sunlight on an opaque face lowers it as well', () => {
+  const heat = change => {
+    const input = outdoors(building(1, 0), { longwave: 200, wind: 1, dhi: 0 })
+    change(input.zones[0].envelope[0], input)
+    return run(input)[0].heatingKWh
+  }
+  const open = heat(() => {})
+  assert.ok(heat(p => { p.outside.sky = 0 }) < open)
+  assert.ok(heat((_, input) => input.weather.forEach((w, i) => { w.dni = i % 24 === 12 ? 500 : 0 })) < open)
+})
+
+test('an outside face needs a sky, a film and values in range', () => {
+  const refused = (change, reason) => {
+    const input = outdoors(still(0), { longwave: 250 })
+    change(input.zones[0].envelope[1], input)
+    assert.deepEqual(year(input), { status: 'not assessed', reason })
+  }
+  refused((_, input) => { delete input.weather[5].longwave }, 'longwave or cloud')
+  refused(p => { delete p.film }, 'film')
+  refused(p => { p.film = p.u }, 'resistance inside film')
+  refused(p => { p.outside.sky = 2 }, 'outside sky')
+  refused(p => { p.outside.roughness = 0.5 }, 'roughness')
+  refused(p => { p.outside.wind = undefined }, 'outside wind')
 })

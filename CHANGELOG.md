@@ -5,6 +5,8 @@
 Results for inputs without the additions below are the same bits as in 0.2.0.
 
 - Add `ground` envelope paths with their own temperature, constant, by month or by hour.
+- Add `outside` to opaque and glass paths: longwave exchange with the sky, wind-dependent outside films and
+  sunlight that warms the outer face. Weather hours take `longwave` or `cloud`, and optionally `windFrom`.
 
 ## 0.2.0
 

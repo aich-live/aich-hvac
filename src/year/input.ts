@@ -3,12 +3,13 @@
 import type { Radiation, Plane } from '../solar.js'
 import type { Site } from '../air.js'
 import { range } from '../range.js'
+import type { Outside } from './outside.js'
 
 export type Schedule = number | readonly number[] | Float64Array
 /** One value for the year, 12 calendar months or 8760 hours. */
 export type Series = number | readonly number[] | Float64Array
-export type Exposure = Plane & { u: number, shaded: number } & (
-  { kind: 'glass', shgc: number } | { kind: 'opaque', absorptance: number, film: number }
+export type Exposure = Plane & { u: number, shaded: number, outside?: Outside } & (
+  { kind: 'glass', shgc: number, film?: number } | { kind: 'opaque', absorptance: number, film: number }
 ) | { kind: 'ground', area: number, u: number, temperature: Series }
 export interface Zone {
   name: string
@@ -35,6 +36,11 @@ export interface WeatherHour extends Radiation {
   dry: number
   rh: number
   wind: number
+  /** Downward longwave from the sky in W/m², or the opaque cloud cover (0 to 1) to estimate it from. */
+  longwave?: number
+  cloud?: number
+  /** Where the wind comes from, degrees clockwise from north. */
+  windFrom?: number
 }
 export interface YearInput {
   site: Site

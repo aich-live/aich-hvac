@@ -3,7 +3,8 @@
 import { humidityRatio, pressureAt } from '../air.js'
 import { incident, solarHour, sun, type Plane } from '../solar.js'
 import { range } from '../range.js'
-import { hours, list, monthDays, positive, series, type YearInput, type Zone } from './input.js'
+import { hours, monthDays, type YearInput } from './input.js'
+import { forced, outsideFace, skyTemperatures, type Outside } from './outside.js'
 
 function history(input: YearInput) {
   const means = new Float64Array(365)
@@ -18,6 +19,18 @@ function history(input: YearInput) {
     preceding[d] = prior / 7
   }
   return preceding
+}
+
+/** Outside films and temperatures. The wind and sky terms are shared by every path that needs them. */
+function faces(weather: YearInput['weather'], pressure: number) {
+  let sky: Float64Array | undefined
+  const winds = new Map<number, ReturnType<typeof forced>>()
+  return (plane: Plane, outside: Outside, absorbed: (hour: number) => number) => {
+    sky ??= skyTemperatures(weather, pressure)
+    const wind = winds.get(outside.wind) ?? forced(weather, outside.wind)
+    winds.set(outside.wind, wind)
+    return outsideFace(plane, outside, weather, { sky, ...wind }, absorbed)
+  }
 }
 
 export function climate(input: YearInput) {
@@ -57,37 +70,8 @@ export function climate(input: YearInput) {
     cache.set(key, watts)
     return watts
   }
-  return { ratio, irradiation, preceding: history(input), weather: input.weather }
+  return { ratio, irradiation, face: faces(input.weather, site.pressure),
+    preceding: history(input), weather: input.weather }
 }
 
 export type Climate = ReturnType<typeof climate>
-
-// lift is how far the mean outside temperature of the opaque paths lies above outdoor air, weighted by UA.
-export function envelope(z: Zone, sky: Climate) {
-  let hw = 0
-  let op = 0
-  const solar = new Float64Array(hours)
-  const lift = new Float64Array(hours)
-  for (const p of list(z.envelope, 'envelope')) {
-    const ua = range(p.area, 'area', positive) * range(p.u, 'u')
-    if (p.kind === 'ground') {
-      op += ua
-      const soil = series(p.temperature, 'temperature', -100)
-      for (let i = 0; i < hours; i++) lift[i] = lift[i]! + ua * (soil[i]! - sky.weather[i]!.dry)
-      continue
-    }
-    const light = sky.irradiation(p)
-    let aperture: number
-    if (p.kind === 'glass') {
-      hw += ua
-      aperture = p.area * range(p.shgc, 'shgc', 0, 1)
-    } else if (p.kind === 'opaque') {
-      op += ua
-      aperture = ua * range(p.absorptance, 'absorptance', 0, 1) / range(p.film, 'film', positive)
-    } else throw new RangeError('envelope kind')
-    aperture *= 1 - range(p.shaded, 'shaded', 0, 1)
-    for (let i = 0; i < hours; i++) solar[i] = solar[i]! + aperture * light[i]!
-  }
-  if (op > 0) for (let i = 0; i < hours; i++) lift[i] = lift[i]! / op
-  return { hw, op, solar, lift }
-}

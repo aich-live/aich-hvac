@@ -59,6 +59,14 @@ else console.log(conditioned.reason)
   floors whose layers are unknown. A `u` for that temperature includes the soil: k/(π B) × ln(1 + π B/(k R)) for
   soil conductivity k, the floor's own resistance R and B, its area divided by its exposed perimeter.
   Every other path sees outdoor air.
+- Add `outside: { roughness, emittance, wind, sky }` to an opaque or glass path to replace its constant film.
+  Glass then needs `film`, the outside film contained in its `u`. `roughness` is 1 for glass, 1.13 for planed
+  wood, 1.52 for concrete, 1.67 for brick and 2.17 for stucco. `emittance` is about 0.9 (0.84 for glass).
+  `wind` is the wind at the face over the wind in the weather, for example
+  (δ₀/10)^a₀ × (height/δ)^a with a₀ 0.14 and δ₀ 270 m for an open station, and a 0.22 and δ 370 m in suburbs.
+  `sky` is the share of its sky that nothing hides, from 0 to 1.
+- Each weather hour then needs `longwave`, the sky's downward W/m², or `cloud`, the opaque cloud cover from 0 to
+  1 to estimate it from. `windFrom` in degrees tells windward from leeward. Without it the two are averaged.
 - Choose `massArea` and `capacity` from the inside layers that exchange heat within a day, up to about
   10 cm deep or the first insulation. Lightweight rooms have much less than concrete ones.
 
@@ -96,8 +104,19 @@ Multiply unshaded irradiance by glass area times SHGC or opaque UA times absorpt
 by film (shortwave [sol-air][loads] contribution). The gain split sends part of the
 sun on opaque surfaces back outdoors. Against a sol-air calculation, annual cooling of a sunlit roof
 room is about 4% low at U 0.5 and 11% low at U 5. SHGC does not vary with angle.
-Add ground reflection as
-reflectance × (DHI + DNI × sun height) × (1 − cos tilt)/2. No sky longwave exchange.
+With `outside`, sunlight on an opaque face raises its outside temperature instead. Add ground reflection as
+reflectance × (DHI + DNI × sun height) × (1 − cos tilt)/2.
+Only paths with `outside` exchange longwave radiation with the sky.
+
+For those paths U becomes 1/(1/u − 1/film + 1/h) with h from the [EnergyPlus reference][plus]. Convection is
+its DOE-2 model (equations 3.89–3.91, 3.93 and 3.94, table 3.9): natural convection n by temperature difference
+and tilt, wind p = 3.26 v^0.89 windward and 3.55 v^0.617 leeward, and n + roughness × (√(n² + p²) − n). Upward
+and downward faces count as windward. Radiation (equations 3.64–3.69) goes to the sky with the share
+F × √F × `sky` for F = (1 + cos tilt)/2 and to surroundings at outdoor air temperature with the rest.
+The coefficients and the outside temperature are those of a face that receives no heat from indoors, found by
+iteration to 0.01 K. This neglects the few kelvin that heat through glass adds. Walls store no heat outside
+their insulation. Estimated longwave is clear × (1 + 0.224 c − 0.35 c² + 0.28 c³) × σ T⁴ for cloud cover c and
+clear = 0.787 + 0.764 ln(dew point/273), after Clark and Allen and Walton (section 5.1).
 
 [Moist-air enthalpy][air] differences give V = dry flow × (1006 + 1860 w), with outdoor humidity
 ratio w from the library. Ideal latent removal in W is the positive part of internal latent plus

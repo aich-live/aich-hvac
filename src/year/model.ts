@@ -2,7 +2,8 @@
 // Eliminate mass and surface locally, then solve the shared air-node equations.
 import { range } from '../range.js'
 import { hours, list, positive, schedule, validate, type YearInput, type Zone } from './input.js'
-import { envelope, type Climate } from './climate.js'
+import type { Climate } from './climate.js'
+import { envelope } from './envelope.js'
 
 interface Link {
   other: State
@@ -11,23 +12,16 @@ interface Link {
 
 function state(z: Zone, sky: Climate) {
   validate(z)
-  const { hw, op, solar, lift } = envelope(z, sky)
-  const ms = 9.1 * z.massArea
-  const inside = 3.45 * z.totalArea
-  if (op >= ms) throw new RangeError('opaque UA >= mass conductance')
-  const em = op / (1 - op / ms)
-  const storage = 2 * z.capacity / 3600
-  const md = storage + ms + em
-  const sd = inside + hw + ms * (storage + em) / md
-  const fm = z.massArea / z.totalArea
-  const fs = range(1 - fm - hw / (9.1 * z.totalArea), 'surface gain fraction')
+  const { glass, opaque, solar } = envelope(z, sky)
   const flow = schedule(z.dryKgPerS, 'dryKgPerS')
   const gains = schedule(z.sensible, 'sensible')
   const moisture = schedule(z.latent, 'latent')
   const links: Link[] = []
   const c = z.control
   return {
-    z, hw, solar, lift, ms, inside, em, storage, md, sd, fm, fs, flow, gains, moisture, links,
+    z, glass, opaque, solar, flow, gains, moisture, links,
+    ms: 9.1 * z.massArea, inside: 3.45 * z.totalArea, storage: 2 * z.capacity / 3600,
+    fm: z.massArea / z.totalArea, fs: 0, hw: 0, em: 0, md: 0, sd: 0,
     low: c.kind === 'ideal' ? c.heat : -Infinity,
     high: c.kind === 'ideal' ? c.cool : Infinity,
     mass: z.initialMass, air: z.initialMass, shared: 0, vent: 0, kg: 0,
@@ -68,14 +62,26 @@ function network(input: YearInput, sky: Climate) {
   return states
 }
 
+/** The circuit's conductances for the hour's envelope. */
+function conductances(s: State, i: number) {
+  const op = s.opaque.ua[i]!
+  if (op >= s.ms) throw new RangeError('opaque UA >= mass conductance')
+  s.hw = s.glass.ua[i]!
+  s.em = op / (1 - op / s.ms)
+  s.md = s.storage + s.ms + s.em
+  s.sd = s.inside + s.hw + s.ms * (s.storage + s.em) / s.md
+  s.fs = range(1 - s.fm - s.hw / (9.1 * s.z.totalArea), 'surface gain fraction')
+}
+
 function prepare(s: State, sky: Climate, i: number) {
+  conductances(s, i)
   const w = sky.weather[i]!
   s.kg = s.flow[i]! + w.wind * s.z.windKgPerM
   s.vent = s.kg * (1006 + 1860 * sky.ratio[i]!)
   const convective = s.gains[i]! / 2
   const radiant = convective + s.solar[i]!
-  s.massBase = (s.storage * s.mass + s.em * (w.dry + s.lift[i]!) + s.fm * radiant) / s.md
-  s.surfaceBase = (s.ms * s.massBase + s.hw * w.dry + s.fs * radiant) / s.sd
+  s.massBase = (s.storage * s.mass + s.em * (w.dry + s.opaque.lift[i]!) + s.fm * radiant) / s.md
+  s.surfaceBase = (s.ms * s.massBase + s.hw * (w.dry + s.glass.lift[i]!) + s.fs * radiant) / s.sd
   s.intercept = s.inside * s.surfaceBase + s.vent * w.dry + convective
   s.diagonal = s.inside * (1 - s.inside / s.sd) + s.vent + s.shared
 }
@@ -147,7 +153,8 @@ function finish(s: State, sky: Climate, i: number) {
   const need = s.air === s.low || s.air === s.high ? demand : 0
   energy(s, i, need, sky.ratio[i]!)
   const gains = half + (s.fm + s.fs) * (half + s.solar[i]!)
-  const envelopeGain = s.hw * (outside - surface) + s.em * (outside + s.lift[i]! - mean)
+  const envelopeGain = s.hw * (outside + s.glass.lift[i]! - surface) +
+    s.em * (outside + s.opaque.lift[i]! - mean)
   const residual = envelopeGain + gains + ventilation + need + wall - s.storage * (mean - s.mass)
   if (!(Math.abs(residual) < 1e-5)) throw new RangeError('hourly heat balance ' + i)
   o.balance[i] = residual
