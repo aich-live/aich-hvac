@@ -9,6 +9,7 @@ Results for inputs without the additions below are the same bits as in 0.2.0.
   sunlight that warms the outer face. Weather hours take `longwave` or `cloud`, and optionally `windFrom`.
 - Add `incidence` to glass: factors on the SHGC at ten angles from the normal.
 - Accept `shaded` by month or by hour as well as one share for the year.
+- Add `join: 'mass'` to partitions, which connects the mass behind the faces of two rooms instead of their air.
 
 ## 0.2.0
 

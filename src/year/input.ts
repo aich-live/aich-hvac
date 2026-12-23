@@ -42,6 +42,13 @@ export interface WeatherHour extends Radiation {
   /** Where the wind comes from, degrees clockwise from north. */
   windFrom?: number
 }
+/** `join` names the nodes that a partition connects: the rooms' air, or the mass behind their faces. */
+export interface Wall {
+  a: string
+  b: string
+  ua: number
+  join?: 'air' | 'mass'
+}
 export interface YearInput {
   site: Site
   latitude: number
@@ -50,7 +57,7 @@ export interface YearInput {
   groundReflectance: number
   weather: readonly WeatherHour[]
   zones: readonly Zone[]
-  walls: readonly { a: string, b: string, ua: number }[]
+  walls: readonly Wall[]
 }
 
 export const hours = 8760

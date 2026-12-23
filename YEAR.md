@@ -43,7 +43,8 @@ else console.log(conditioned.reason)
   horizontal in degrees and shaded fraction of incident energy removed. Supply glass SHGC or
   opaque solar absorptance and exterior combined film W/(m² K). Omit adiabatic paths.
 - List each partition once as `{ a: 'studio', b: 'hall', ua: 12 }`. Use effective air-to-air
-  conductance W/K. Include partition mass in zone capacities only once across the building.
+  conductance W/K. Add `join: 'mass'` to let the partition connect the mass behind the faces of both rooms, so
+  that the sun and radiant gains of one room warm the next. `ua` stays the same. Include partition mass in zone capacities only once across the building.
 - Base outdoor dry-air flow in kg/s (including infiltration), internal sensible W and latent W
   each accept a nonnegative constant or 8760 values (array or Float64Array). Wind adds
   `windKgPerM * wind` kg/s. Supply a site-specific slope or explicitly set zero for prescribed flow.
@@ -96,6 +97,9 @@ next mass endpoint = 2 m − p
 ```
 
 The last sum extends the circuit by Fourier conduction through massless shared walls.
+A partition with `join: 'mass'` adds sum Kij (mj − m) to the first equation instead. K = 1/(1/UA − 1/Mi − 1/Mj)
+leaves out the mass conductances that lie in series with it, as E does for the envelope, so that steady heat
+between two surface nodes is UA times their difference.
 Eliminate m and s, then solve coupled air temperatures by projected Gauss-Seidel.
 Clamp each ideal air temperature to its deadband and recover H from the air equation.
 Free air has H = 0. The solver rejects nonconvergence or an absolute hourly sensible balance

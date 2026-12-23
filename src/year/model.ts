@@ -19,12 +19,12 @@ function state(z: Zone, sky: Climate) {
   const links: Link[] = []
   const c = z.control
   return {
-    z, glass, opaque, solar, flow, gains, moisture, links,
+    z, glass, opaque, solar, flow, gains, moisture, links, cores: [] as Link[],
     ms: 9.1 * z.massArea, inside: 3.45 * z.totalArea, storage: 2 * z.capacity / 3600,
     fm: z.massArea / z.totalArea, fs: 0, hw: 0, em: 0, md: 0, sd: 0,
     low: c.kind === 'ideal' ? c.heat : -Infinity,
     high: c.kind === 'ideal' ? c.cool : Infinity,
-    mass: z.initialMass, air: z.initialMass, shared: 0, vent: 0, kg: 0,
+    mass: z.initialMass, air: z.initialMass, shared: 0, behind: 0, mean: z.initialMass, vent: 0, kg: 0,
     intercept: 0, surfaceBase: 0, massBase: 0, diagonal: 0,
     output: output(z)
   }
@@ -53,11 +53,20 @@ function network(input: YearInput, sky: Climate) {
     const b = byName.get(wall.b)
     const ua = range(wall.ua, 'wall ua', positive)
     if (!a || !b || a === b) throw new RangeError('wall endpoints')
-    if (a.links.some(link => link.other === b)) throw new RangeError('duplicate wall')
-    a.links.push({ other: b, ua })
-    b.links.push({ other: a, ua })
-    a.shared += ua
-    b.shared += ua
+    if ([...a.links, ...a.cores].some(link => link.other === b)) throw new RangeError('duplicate wall')
+    if (wall.join === 'mass') {
+      // The two mass conductances already hold the films and outer halves that `ua` includes.
+      const core = 1 / range(1 / ua - 1 / a.ms - 1 / b.ms, 'wall ua < mass conductance', positive)
+      a.cores.push({ other: b, ua: core })
+      b.cores.push({ other: a, ua: core })
+      a.behind += core
+      b.behind += core
+    } else if (wall.join === undefined || wall.join === 'air') {
+      a.links.push({ other: b, ua })
+      b.links.push({ other: a, ua })
+      a.shared += ua
+      b.shared += ua
+    } else throw new RangeError('wall join')
   }
   return states
 }
@@ -68,8 +77,8 @@ function conductances(s: State, i: number) {
   if (op >= s.ms) throw new RangeError('opaque UA >= mass conductance')
   s.hw = s.glass.ua[i]!
   s.em = op / (1 - op / s.ms)
-  s.md = s.storage + s.ms + s.em
-  s.sd = s.inside + s.hw + s.ms * (s.storage + s.em) / s.md
+  s.md = s.storage + s.ms + s.em + s.behind
+  s.sd = s.inside + s.hw + s.ms * (s.storage + s.em + s.behind) / s.md
   s.fs = range(1 - s.fm - s.hw / (9.1 * s.z.totalArea), 'surface gain fraction')
 }
 
@@ -86,6 +95,17 @@ function prepare(s: State, sky: Climate, i: number) {
   s.diagonal = s.inside * (1 - s.inside / s.sd) + s.vent + s.shared
 }
 
+/** How far the masses of the other rooms raise this room's mass node before its surface responds. */
+function throughCores(s: State) {
+  let heat = 0
+  for (const link of s.cores) heat += link.ua * link.other.mean
+  return heat / s.md
+}
+
+function surfaceOf(s: State, shift: number) {
+  return s.surfaceBase + s.ms * shift / s.sd + s.inside * s.air / s.sd
+}
+
 // Projected Gauss-Seidel for ideal air thermostats. Convergence is checked in watts.
 function solve(states: State[]) {
   for (let pass = 0; pass < 1000; pass++) {
@@ -93,9 +113,14 @@ function solve(states: State[]) {
     for (const s of states) {
       let rhs = s.intercept
       for (const link of s.links) rhs += link.ua * link.other.air
+      const shift = throughCores(s)
+      rhs += s.inside * s.ms * shift / s.sd
       const air = Math.min(s.high, Math.max(s.low, rhs / s.diagonal))
       error = Math.max(error, Math.abs(s.air - air) * s.shared)
       s.air = air
+      const mean = s.massBase + shift + s.ms * surfaceOf(s, shift) / s.md
+      error = Math.max(error, Math.abs(s.mean - mean) * s.behind)
+      s.mean = mean
     }
     if (error < 1e-8) return
   }
@@ -141,12 +166,14 @@ function energy(s: State, i: number, need: number, ratio: number) {
 function finish(s: State, sky: Climate, i: number) {
   const o = s.output
   const outside = sky.weather[i]!.dry
-  const surface = s.surfaceBase + s.inside * s.air / s.sd
-  const mean = s.massBase + s.ms * surface / s.md
+  const surface = surfaceOf(s, throughCores(s))
+  const { mean } = s
   // The surface node already mixes air and radiant temperature. See YEAR.md for the weights.
   const operative = 0.3 * s.air + 0.7 * surface
   let wall = 0
   for (const link of s.links) wall += link.ua * (link.other.air - s.air)
+  let core = 0
+  for (const link of s.cores) core += link.ua * (link.other.mean - mean)
   const ventilation = s.vent * (outside - s.air)
   const half = s.gains[i]! / 2
   const demand = s.inside * (s.air - surface) - ventilation - half - wall
@@ -155,10 +182,10 @@ function finish(s: State, sky: Climate, i: number) {
   const gains = half + (s.fm + s.fs) * (half + s.solar[i]!)
   const envelopeGain = s.hw * (outside + s.glass.lift[i]! - surface) +
     s.em * (outside + s.opaque.lift[i]! - mean)
-  const residual = envelopeGain + gains + ventilation + need + wall - s.storage * (mean - s.mass)
+  const residual = envelopeGain + gains + ventilation + need + wall + core - s.storage * (mean - s.mass)
   if (!(Math.abs(residual) < 1e-5)) throw new RangeError('hourly heat balance ' + i)
   o.balance[i] = residual
-  o.wallGain[i] = wall
+  o.wallGain[i] = wall + core
   o.air[i] = s.air
   o.operative[i] = operative
   s.mass = 2 * mean - s.mass
