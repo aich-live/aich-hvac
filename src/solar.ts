@@ -19,6 +19,7 @@ export interface Radiation {
 const rad = Math.PI / 180
 const starts = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334]
 
+/** Fractional year in radians, NOAA. */
 function fractionalYear(month: number, hour: number, day: number) {
   const start = starts[month - 1]
   if (start === undefined) throw new RangeError('month')
