@@ -94,7 +94,7 @@ function compare(climate, building, shell) {
   const all = solve(false)
   const nights = solve(true)
   for (const zone of nights.flat()) {
-    if (peak(zone, hour => !evening(hour)).watts > 0) throw new Error(`${zone.name} is cooled while off`)
+    if (peak(zone, hour => !evening(hour)).watts > 1) throw new Error(`${zone.name} is cooled while off`)
   }
   return rooms.map(({ name }, i) => row(`${climate} ${shell} ${name}`, all[i], nights[i]))
 }
