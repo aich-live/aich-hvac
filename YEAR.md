@@ -64,6 +64,8 @@ else console.log(conditioned.reason)
   floors whose layers are unknown. A `u` for that temperature includes the soil: k/(π B) × ln(1 + π B/(k R)) for
   soil conductivity k, the floor's own resistance R and B, its area divided by its exposed perimeter.
   Every other path sees outdoor air.
+- Set `skyLight: 'perez'` for a sky that is brighter around the sun and along the horizon. It gives sunlit walls
+  and windows more diffuse light in winter. Left out, or as `'even'`, the whole sky is equally bright.
 - `shaded` is the share of the sunlight, direct, scattered and reflected, that never reaches the path: a constant,
   12 calendar months or 8760 hours. Fixed shade differs so much between winter and summer that one share for
   the year misplaces heating and cooling.
@@ -115,7 +117,7 @@ for ground paths, that of the outer face for paths with `outside`, outdoor air f
 the glass replaces e in W (e − s).
 At steady state O multiplies the outdoor-to-surface difference. The room air film is in series.
 
-Solar uses the existing [NOAA][solar] projection at the hour midpoint, isotropic sky and zero
+Solar uses the existing [NOAA][solar] projection at the hour midpoint, an evenly bright sky and zero
 irradiance for a midpoint below the horizon. This approximation can omit partial sunrise hours.
 Multiply unshaded irradiance by glass area times SHGC or opaque UA times absorptance divided
 by film (shortwave [sol-air][loads] contribution). The gain split sends part of the
@@ -125,6 +127,11 @@ The factor of `incidence` is linear in the cosine of the angle between two entri
 its own angle, sky and ground light the mean over a hemisphere of equal radiance, ∫ 2 c f(c) dc from 0 to 1.
 With `outside`, sunlight on an opaque face raises its outside temperature instead. Add ground reflection as
 reflectance × (DHI + DNI × sun height) × (1 − cos tilt)/2.
+With `skyLight: 'perez'` the sky's part, DHI × (1 + cos tilt)/2, becomes DHI times the positive part of
+(1 − F1)(1 + cos tilt)/2 + F1 a/max(0.087, cos z) + F2 sin tilt, with a the cosine between sun and plane (or 0)
+and z the sun's angle from the vertical. F1 and F2 follow [Perez et al. 1990][perez] with the coefficients of
+the [EnergyPlus reference][plus], section 5.3.1 and table 5.3, and the relative air mass of its equation 5.7.
+F1 is never negative. `incidence` counts all of this light as scattered and `shaded` covers it with the rest.
 Only paths with `outside` exchange longwave radiation with the sky.
 
 For those paths U becomes 1/(1/u − 1/film + 1/h) with h from the [EnergyPlus reference][plus]. Convection is
@@ -189,7 +196,7 @@ the 0.2 of ASHRAE 140. Model reductions include:
 - Use the normal-incidence SHGC at every angle and constant outside films, insulated floor facing outdoors and the 5R1C
   equal gain split instead of the reference 60% radiant split. Set the humidity cap above outdoor
   ratios to isolate sensible loads. The comparison measures model error, without claiming certification.
-- A second run of each case adds `outside` and `incidence`. The weather file holds neither longwave nor cloud
+- A second run of each case adds `outside`, `incidence` and `skyLight: 'perez'`. The weather file holds neither longwave nor cloud
   cover, so it assumes half cover. Both runs must stay in the ranges.
 
 [Three dwellings beside EnergyPlus 26.2.0][beside] show what each optional input changes.
@@ -199,6 +206,7 @@ the 0.2 of ASHRAE 140. Model reductions include:
 [solar]: https://www.gml.noaa.gov/grad/solcalc/solareqns.PDF
 [loads]: https://handbook.ashrae.org/Handbooks/F21/SI/f21_ch18/f21_ch18_si.aspx
 [beside]: https://github.com/aich-live/aich-hvac/blob/main/bench/energyplus.md
+[perez]: https://doi.org/10.1016/0038-092X(90)90055-H
 [plus]: https://github.com/NatLabRockies/EnergyPlus/releases/tag/v26.2.0
 [adaptive]: https://ashrae.org/technical-resources/standards-and-guidelines/standards-addenda
 [cases]: https://www.osti.gov/servlets/purl/90674

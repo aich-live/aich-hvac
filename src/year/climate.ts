@@ -4,6 +4,7 @@ import { humidityRatio, pressureAt } from '../air.js'
 import { incident, solarHour, sun, type Plane } from '../solar.js'
 import { range } from '../range.js'
 import { hours, monthDays, type YearInput } from './input.js'
+import { brightening, skyShare } from './sky.js'
 import { forced, outsideFace, skyTemperatures, type Outside } from './outside.js'
 
 function history(input: YearInput) {
@@ -33,13 +34,32 @@ function faces(weather: YearInput['weather'], pressure: number) {
   }
 }
 
+type Position = ReturnType<typeof sun>
+
+/** Irradiance on a plane with the sky's diffuse light spread as the input asks. */
+function irradiance(input: YearInput, positions: readonly Position[], reflectance: number) {
+  if (input.skyLight === undefined || input.skyLight === 'even') {
+    return (p: Plane, i: number) => incident(positions[i]!, p, input.weather[i]!, reflectance)
+  }
+  if (input.skyLight !== 'perez') throw new RangeError('skyLight')
+  const bright = input.weather.map((w, i) =>
+    w.dhi > 0 && positions[i]!.up > 0 ? brightening(positions[i]!.up, w) : undefined)
+  return (p: Plane, i: number) => {
+    const s = positions[i]!
+    const w = input.weather[i]!
+    const even = incident(s, p, { dni: 0, dhi: w.dhi })
+    const sky = bright[i] ? w.dhi * skyShare(s, p, bright[i]) : 0
+    return incident(s, p, w, reflectance) - even + sky
+  }
+}
+
 export function climate(input: YearInput) {
   if (input?.weather?.length !== hours) throw new RangeError('weather length')
   if (!input.site) throw new RangeError('site')
   const reflectance = range(input.groundReflectance, 'groundReflectance', 0, 1)
   const site = { pressure: pressureAt(input.site) }
   const ratio = new Float64Array(hours)
-  const positions = new Array<ReturnType<typeof sun>>(hours)
+  const positions = new Array<Position>(hours)
   let i = 0
   let month = 0
   for (const days of monthDays) {
@@ -58,14 +78,14 @@ export function climate(input: YearInput) {
     }
   }
   const cache = new Map<string, Float64Array>()
+  const light = irradiance(input, positions, reflectance)
   function irradiation(p: Plane) {
     const key = range(p.azimuth, 'azimuth', 0, 360) + '/' + range(p.tilt, 'tilt', 0, 180)
     const prior = cache.get(key)
     if (prior) return prior
     const watts = new Float64Array(hours)
     for (let j = 0; j < hours; j++) {
-      const s = positions[j]!
-      if (s.up > 0) watts[j] = incident(s, p, input.weather[j]!, reflectance)
+      if (positions[j]!.up > 0) watts[j] = light(p, j)
     }
     cache.set(key, watts)
     return watts

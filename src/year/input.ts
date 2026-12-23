@@ -67,6 +67,8 @@ export interface YearInput {
   longitude: number
   utcOffset: number
   groundReflectance: number
+  /** How the sky spreads its diffuse light: evenly, or brighter around the sun and along the horizon. */
+  skyLight?: 'even' | 'perez'
   weather: readonly WeatherHour[]
   zones: readonly Zone[]
   walls: readonly Wall[]

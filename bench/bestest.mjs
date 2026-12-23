@@ -1,5 +1,6 @@
 // NREL/TP-472-6231, Tables 1-3 through 1-7, 1-14, 1-15 and 1-17.
-// Each case runs with the inputs of 0.2.0 and again with outside faces and glass by angle of incidence.
+// Each case runs with the inputs of 0.2.0 and again with outside faces, glass by angle of incidence
+// and the Perez sky.
 // The weather file holds neither longwave nor cloud cover, so half cover stands in for the second run.
 // Historical program ranges from LBNL BESTEST Case600 and Case900 (see YEAR.md).
 import { readFileSync } from 'node:fs'
@@ -45,6 +46,7 @@ function example(id, refine) {
   }
   if (refine) zone.envelope = zone.envelope.map(refined)
   const result = year({ weather, latitude: 39.8, longitude: -104.9, utcOffset: -7, groundReflectance: 0.2,
+    skyLight: refine ? 'perez' : 'even',
     site: { altitude: 1609 }, zones: [zone], walls: [] })
   if (result.status !== 'assessed') throw new Error(result.reason)
   return result.zones[0]
