@@ -2,8 +2,8 @@
 // Perez et al., Solar Energy 44 (1990) 271–289, as EnergyPlus 26.2 Engineering Reference §5.3.1 states it.
 import cos from '@stdlib/math-base-special-cos'
 import pow from '@stdlib/math-base-special-pow'
-import sin from '@stdlib/math-base-special-sin'
-import { incident, type Plane, type Radiation, type sun } from '../solar.js'
+import type { Projection } from '../plane.js'
+import type { Radiation, sun } from '../solar.js'
 
 const rad = Math.PI / 180
 /** Mean extraterrestrial irradiance that the reference sets for the brightness, W/m². */
@@ -49,9 +49,7 @@ export function brightening(up: number, { dni, dhi }: Radiation) {
 }
 
 /** Diffuse light from the sky on a tilted plane as a share of that on level ground, equations 5.16 and 5.17. */
-export function skyShare(s: ReturnType<typeof sun>, plane: Plane, light: ReturnType<typeof brightening>) {
-  const facing = incident(s, plane, { dni: 1, dhi: 0 })
-  const tilt = plane.tilt * rad
-  const dome = (1 - light.around) * (1 + cos(tilt)) / 2
-  return Math.max(0, dome + light.around * facing / Math.max(0.087, s.up) + light.horizon * sin(tilt))
+export function skyShare(s: ReturnType<typeof sun>, plane: Projection, light: ReturnType<typeof brightening>) {
+  const dome = (1 - light.around) * (1 + plane.cosT) / 2
+  return Math.max(0, dome + light.around * plane.facing(s) / Math.max(0.087, s.up) + light.horizon * plane.sinT)
 }

@@ -1,7 +1,8 @@
 // NOAA fractional year and declination in local apparent solar time.
-// ENU projection onto a tilted plane with isotropic sky diffuse radiation.
+// The light on a tilted plane is in plane.ts.
 import sin from '@stdlib/math-base-special-sin'
 import cos from '@stdlib/math-base-special-cos'
+import { projection } from './plane.js'
 import { range } from './range.js'
 
 export interface Plane {
@@ -48,21 +49,15 @@ export function sun(latitude: number, month: number, hour: number, day = 15) {
   const g = fractionalYear(month, hour, day)
   const d = 0.006918 - 0.399912 * cos(g) + 0.070257 * sin(g)
     - 0.006758 * cos(2 * g) + 0.000907 * sin(2 * g) - 0.002697 * cos(3 * g) + 0.00148 * sin(3 * g)
+  const [sinLat, cosLat, sinD, cosD, cosH] = [sin(lat), cos(lat), sin(d), cos(d), cos(h)]
   return {
-    east: -cos(d) * sin(h),
-    north: cos(lat) * sin(d) - sin(lat) * cos(d) * cos(h),
-    up: sin(lat) * sin(d) + cos(lat) * cos(d) * cos(h)
+    east: -cosD * sin(h),
+    north: cosLat * sinD - sinLat * cosD * cosH,
+    up: sinLat * sinD + cosLat * cosD * cosH
   }
 }
 
 export function incident(s: ReturnType<typeof sun>, plane: Plane, radiation: Radiation, groundReflectance = 0) {
   checkRadiation(s.up, radiation)
-  const a = range(plane.azimuth, 'azimuth', 0, 360) * rad
-  const t = range(plane.tilt, 'tilt', 0, 180) * rad
-  const beam = (s.east * sin(a) + s.north * cos(a)) * sin(t) + s.up * cos(t)
-  const direct = radiation.dni * Math.max(0, beam)
-  const sky = radiation.dhi * (1 + cos(t)) / 2
-  const horizontal = radiation.dhi + radiation.dni * s.up
-  const ground = range(groundReflectance, 'groundReflectance', 0, 1) * horizontal * (1 - cos(t)) / 2
-  return s.up > 0 ? direct + sky + ground : 0
+  return projection(plane).light(s, radiation, range(groundReflectance, 'groundReflectance', 0, 1))
 }

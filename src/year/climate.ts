@@ -1,7 +1,8 @@
 // Shared hourly psychrometrics and solar geometry. Cache irradiance by orientation.
 // Seven previous daily means, ASHRAE 55-2010 Addendum c §5.3.2.
 import { humidityRatio, pressureAt } from '../air.js'
-import { incident, solarHour, sun, type Plane } from '../solar.js'
+import { projection, type Projection } from '../plane.js'
+import { solarHour, sun, type Plane } from '../solar.js'
 import { range } from '../range.js'
 import { hours, monthDays, type YearInput } from './input.js'
 import { brightening, skyShare } from './sky.js'
@@ -39,17 +40,16 @@ type Position = ReturnType<typeof sun>
 /** Irradiance on a plane with the sky's diffuse light spread as the input asks. */
 function irradiance(input: YearInput, positions: readonly Position[], reflectance: number) {
   if (input.skyLight === undefined || input.skyLight === 'even') {
-    return (p: Plane, i: number) => incident(positions[i]!, p, input.weather[i]!, reflectance)
+    return (p: Projection, i: number) => p.light(positions[i]!, input.weather[i]!, reflectance)
   }
   if (input.skyLight !== 'perez') throw new RangeError('skyLight')
   const bright = input.weather.map((w, i) =>
     w.dhi > 0 && positions[i]!.up > 0 ? brightening(positions[i]!.up, w) : undefined)
-  return (p: Plane, i: number) => {
+  return (p: Projection, i: number) => {
     const s = positions[i]!
     const w = input.weather[i]!
-    const even = incident(s, p, { dni: 0, dhi: w.dhi })
-    const sky = bright[i] ? w.dhi * skyShare(s, p, bright[i]) : 0
-    return incident(s, p, w, reflectance) - even + sky
+    const sky = bright[i] ? w.dhi * (skyShare(s, p, bright[i]) - (1 + p.cosT) / 2) : 0
+    return p.light(s, w, reflectance) + sky
   }
 }
 
@@ -83,17 +83,18 @@ export function climate(input: YearInput) {
     const key = range(p.azimuth, 'azimuth', 0, 360) + '/' + range(p.tilt, 'tilt', 0, 180)
     const prior = cache.get(key)
     if (prior) return prior
+    const plane = projection(p)
     const watts = new Float64Array(hours)
     for (let j = 0; j < hours; j++) {
-      if (positions[j]!.up > 0) watts[j] = light(p, j)
+      if (positions[j]!.up > 0) watts[j] = light(plane, j)
     }
     cache.set(key, watts)
     return watts
   }
   /** The part of the irradiation that comes straight from the sun, and the cosine of its angle. */
-  function beam(p: Plane, i: number) {
+  function beam(p: Projection, i: number) {
     const s = positions[i]!
-    const cosine = s.up > 0 ? incident(s, p, { dni: 1, dhi: 0 }) : 0
+    const cosine = s.up > 0 ? p.facing(s) : 0
     return { cosine, watts: cosine * input.weather[i]!.dni }
   }
   return { ratio, irradiation, beam, face: faces(input.weather, site.pressure),

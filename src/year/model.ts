@@ -20,9 +20,10 @@ function state(z: Zone, sky: Climate) {
   const c = z.control
   return {
     z, glass, opaque, solar, flow, gains, moisture, links, cores: [] as Link[],
+    varies: glass.varies || opaque.varies,
     ms: 9.1 * z.massArea, inside: 3.45 * z.totalArea, storage: 2 * z.capacity / 3600,
     fm: z.massArea / z.totalArea, fs: 0, hw: 0, em: 0, md: 0, sd: 0,
-    windows: schedule(z.windows ? z.windows.dryKgPerS : 0, 'windows dryKgPerS'),
+    windows: z.windows ? schedule(z.windows.dryKgPerS, 'windows dryKgPerS') : undefined,
     above: z.windows?.above ?? Infinity,
     from: Infinity, open: 0, outdoors: 0,
     low: c.kind === 'ideal' ? c.heat : -Infinity,
@@ -78,7 +79,6 @@ function network(input: YearInput, sky: Climate) {
 /** The circuit's conductances for the hour's envelope. */
 function conductances(s: State, i: number) {
   const op = s.opaque.ua[i]!
-  if (i > 0 && op === s.opaque.ua[i - 1] && s.hw === s.glass.ua[i]) return
   if (op >= s.ms) throw new RangeError('opaque UA >= mass conductance')
   s.hw = s.glass.ua[i]!
   s.em = op / (1 - op / s.ms)
@@ -88,13 +88,15 @@ function conductances(s: State, i: number) {
 }
 
 function prepare(s: State, sky: Climate, i: number) {
-  conductances(s, i)
+  if (i === 0 || s.varies) conductances(s, i)
   const w = sky.weather[i]!
   s.kg = s.flow[i]! + w.wind * s.z.windKgPerM
   s.vent = s.kg * (1006 + 1860 * sky.ratio[i]!)
-  s.open = s.windows[i]! * (1006 + 1860 * sky.ratio[i]!)
-  s.outdoors = w.dry
-  s.from = Math.max(s.above, w.dry)
+  if (s.windows) {
+    s.open = s.windows[i]! * (1006 + 1860 * sky.ratio[i]!)
+    s.outdoors = w.dry
+    s.from = Math.max(s.above, w.dry)
+  }
   const convective = s.gains[i]! / 2
   const radiant = convective + s.solar[i]!
   s.massBase = (s.storage * s.mass + s.em * (w.dry + s.opaque.lift[i]!) + s.fm * radiant) / s.md
@@ -121,7 +123,8 @@ function throughCores(s: State) {
 }
 
 function surfaceOf(s: State, shift: number) {
-  return s.surfaceBase + s.ms * shift / s.sd + s.inside * s.air / s.sd
+  const surface = s.surfaceBase + s.inside * s.air / s.sd
+  return s.behind > 0 ? surface + s.ms * shift / s.sd : surface
 }
 
 // Projected Gauss-Seidel for ideal air thermostats. Convergence is checked in watts.
@@ -193,15 +196,15 @@ function finish(s: State, sky: Climate, i: number) {
   let wall = 0
   for (const link of s.links) wall += link.ua * (link.other.air - s.air)
   let core = 0
-  for (const link of s.cores) core += link.ua * (link.other.mean - mean)
+  if (s.behind > 0) for (const link of s.cores) core += link.ua * (link.other.mean - mean)
   const ventilation = s.vent * (outside - s.air)
   const half = s.gains[i]! / 2
   const demand = s.inside * (s.air - surface) - ventilation - half - wall
   // Open windows remove what they can of the surplus. The thermostat meets the rest.
-  const reach = s.air >= s.from ? s.open * (s.air - outside) : 0
-  const aired = Math.min(reach, Math.max(0, -demand))
+  const reach = s.open > 0 && s.air >= s.from ? s.open * (s.air - outside) : 0
+  const aired = reach > 0 ? Math.min(reach, Math.max(0, -demand)) : 0
   const need = s.air === s.low || s.air === s.high ? demand + aired : 0
-  const opened = aired > 0 ? s.windows[i]! * aired / reach : 0
+  const opened = aired > 0 ? s.windows![i]! * aired / reach : 0
   energy(s, i, need, s.kg + opened, sky.ratio[i]!)
   const gains = half + (s.fm + s.fs) * (half + s.solar[i]!)
   const envelopeGain = s.hw * (outside + s.glass.lift[i]! - surface) +
@@ -210,7 +213,7 @@ function finish(s: State, sky: Climate, i: number) {
   if (!(Math.abs(residual) < 1e-5)) throw new RangeError('hourly heat balance ' + i)
   o.balance[i] = residual
   o.wallGain[i] = wall + core
-  o.windowKgPerS[i] = opened
+  if (opened > 0) o.windowKgPerS[i] = opened
   o.air[i] = s.air
   o.operative[i] = operative
   s.mass = 2 * mean - s.mass

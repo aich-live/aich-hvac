@@ -2,6 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { incident, solarHour, sun, year } from 'aich-hvac'
+import { projection } from '../dist/plane.js'
 import { brightening, clearness, factors, skyShare } from '../dist/year/sky.js'
 import { building } from '../bench/fixture.mjs'
 
@@ -19,6 +20,8 @@ const published = [
   [6.2, 1.06, -1.6, -0.359, 0.264, -1.127, 0.131],
   [Infinity, 0.678, -0.327, -0.25, 0.156, -1.377, 0.251]
 ]
+
+const flat = (azimuth, tilt) => projection({ area: 1, azimuth, tilt })
 
 function near(actual, expected, tolerance = 1e-9) {
   assert.ok(Math.abs(actual - expected) < tolerance, actual + ' vs ' + expected)
@@ -62,11 +65,11 @@ test('the brightening follows the published equations in every clearness range',
 test('a tilted plane adds dome, sun and horizon, and level ground keeps the measured light', () => {
   const s = { east: 0, north: -0.6, up: 0.8 }
   const light = { around: 0.3, horizon: 0.1 }
-  near(skyShare(s, { area: 1, azimuth: 180, tilt: 90 }, light), 0.7 / 2 + 0.3 * 0.6 / 0.8 + 0.1)
-  near(skyShare(s, { area: 1, azimuth: 0, tilt: 90 }, light), 0.7 / 2 + 0.1)
-  near(skyShare(s, { area: 1, azimuth: 0, tilt: 0 }, light), 1)
+  near(skyShare(s, flat(180, 90), light), 0.7 / 2 + 0.3 * 0.6 / 0.8 + 0.1)
+  near(skyShare(s, flat(0, 90), light), 0.7 / 2 + 0.1)
+  near(skyShare(s, flat(0, 0), light), 1)
   const low = { east: 0, north: -Math.sqrt(1 - 0.05 ** 2), up: 0.05 }
-  near(skyShare(low, { area: 1, azimuth: 180, tilt: 90 }, light),
+  near(skyShare(low, flat(180, 90), light),
     0.35 + 0.3 * Math.sqrt(1 - 0.05 ** 2) / 0.087 + 0.1)
 })
 
@@ -84,7 +87,8 @@ test('the year puts that light on the glass', () => {
   const s = sun(14, 12, solarHour(12.5, 12, 100, 7, 21), 21)
   const plane = z.envelope[0]
   const even = incident(s, plane, light, 0.2)
-  const perez = even - incident(s, plane, { dni: 0, dhi: 100 }) + 100 * skyShare(s, plane, brightening(s.up, light))
+  const share = skyShare(s, projection(plane), brightening(s.up, light))
+  const perez = even - incident(s, plane, { dni: 0, dhi: 100 }) + 100 * share
   near(load('perez') / load(undefined), perez / even)
   assert.ok(perez > even)
   assert.equal(load('even'), load(undefined))
