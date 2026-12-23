@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Results for inputs without the additions below are the same bits as in 0.2.0.
+Results for inputs without the additions below are the same bits as in 0.2.0, apart from the refused sunlight.
 
 - Add `ground` envelope paths with their own temperature, constant, by month or by hour.
 - Add `outside` to opaque and glass paths: longwave exchange with the sky, wind-dependent outside films and
@@ -13,6 +13,9 @@ Results for inputs without the additions below are the same bits as in 0.2.0.
 - Add `windows` to zones: outdoor air admitted while the room is warmer than a chosen temperature and than
   outdoors. Results gain `windowKgPerS`.
 - Add `skyLight: 'perez'`, diffuse light that is brighter around the sun and along the horizon.
+- Behaviour change in `year`: refuse `dni` or `dhi` above 2000 W/m². Sunlight outside the atmosphere stays below
+  1420 W/m². EPW files write 9999 for a missing value, which 0.2.0 counted as sunlight.
+- Name the hour, counted from 0, when `year` refuses a weather value: `dni in weather hour 12` instead of `dni`.
 - Name the package in `NOTICE` without a version, which had stayed at 0.1.1.
 
 ## 0.2.0

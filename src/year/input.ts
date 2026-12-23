@@ -86,6 +86,14 @@ export function list<T>(items: readonly T[], field: string, min = 0) {
   return items
 }
 
+/** A weather value, or a refusal that names the field and the hour, counted from 0. */
+export function reading(value: number, field: string, hour: number, low = 0, high = Infinity) {
+  if (!Number.isFinite(value) || value < low || value > high) {
+    throw new RangeError(field + ' in weather hour ' + hour)
+  }
+  return value
+}
+
 export function schedule(value: Schedule, key: string) {
   if (typeof value === 'number') return new Float64Array(hours).fill(range(value, key))
   if (value?.length !== hours) throw new RangeError(key + ' length')
@@ -95,7 +103,8 @@ export function schedule(value: Schedule, key: string) {
 
 export function series(value: Series, key: string, low = 0, high = Infinity) {
   if (typeof value === 'number') return new Float64Array(hours).fill(range(value, key, low, high))
-  if (value?.length !== 12 && value?.length !== hours) throw new RangeError(key + ' length')
+  if (value === null || typeof value !== 'object') throw new RangeError(key)
+  if (value.length !== 12 && value.length !== hours) throw new RangeError(key + ' length')
   const result = new Float64Array(hours)
   let i = 0
   for (let month = 0; month < 12; month++) {

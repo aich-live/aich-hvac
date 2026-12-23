@@ -119,7 +119,19 @@ test('missing data never earns a result', () => {
   for (const key of ['dry', 'rh', 'wind', 'dni', 'dhi']) {
     const input = building(1)
     delete input.weather[1][key]
-    assert.deepEqual(year(input), { status: 'not assessed', reason: key })
+    assert.deepEqual(year(input), { status: 'not assessed', reason: key + ' in weather hour 1' })
+  }
+  for (const key of ['dni', 'dhi']) {
+    const input = building(1)
+    input.weather[8759][key] = 9999
+    assert.deepEqual(year(input), { status: 'not assessed', reason: key + ' in weather hour 8759' })
+    input.weather[8759][key] = 1420
+    assert.equal(year(input).status, 'assessed')
+  }
+  for (const shaded of [undefined, null, '0.3', NaN]) {
+    const input = building(1)
+    input.zones[0].envelope[1].shaded = shaded
+    assert.deepEqual(year(input), { status: 'not assessed', reason: 'shaded' })
   }
   const input = building(1)
   input.zones[0].latent = []

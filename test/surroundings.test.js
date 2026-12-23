@@ -3,6 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { year } from 'aich-hvac'
+import { forced, outsideFace, skyTemperatures } from '../dist/year/outside.js'
 import { building } from '../bench/fixture.mjs'
 
 const monthDays = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
@@ -54,7 +55,7 @@ test('an incomplete ground temperature earns no result', () => {
   const input = building(1)
   const path = { kind: 'ground', area: 30, u: 0.4 }
   input.zones[0].envelope.push(path)
-  for (const [temperature, reason] of [[undefined, 'temperature length'], [[1, 2, 3], 'temperature length'],
+  for (const [temperature, reason] of [[undefined, 'temperature'], [null, 'temperature'], ['9', 'temperature'], [[1, 2, 3], 'temperature length'],
     [new Array(12).fill(NaN), 'temperature']]) {
     path.temperature = temperature
     assert.deepEqual(year(input), { status: 'not assessed', reason })
@@ -98,14 +99,68 @@ test('the estimated sky meets the example of the EnergyPlus reference: 20 °C, d
 })
 
 test('shelter from the sky lowers heating and sunlight on an opaque face lowers it as well', () => {
-  const heat = change => {
+  const heat = (dni, change = {}, around = {}) => {
     const input = outdoors(building(1, 0), { longwave: 200, wind: 1, dhi: 0 })
-    change(input.zones[0].envelope[0], input)
+    input.weather.forEach((w, i) => { w.dni = i % 24 === 12 ? dni : 0 })
+    // Without the glass, sunlight reaches the room only through the opaque face.
+    const [face] = input.zones[0].envelope.splice(0)
+    input.zones[0].envelope.push(Object.assign(face, change))
+    Object.assign(face.outside, around)
     return run(input)[0].heatingKWh
   }
-  const open = heat(() => {})
-  assert.ok(heat(p => { p.outside.sky = 0 }) < open)
-  assert.ok(heat((_, input) => input.weather.forEach((w, i) => { w.dni = i % 24 === 12 ? 500 : 0 })) < open)
+  const dark = heat(0)
+  assert.ok(heat(0, {}, { sky: 0 }) < dark)
+  assert.ok(heat(500) < dark)
+  assert.equal(heat(500, { absorptance: 0 }), dark)
+})
+
+/** How far a face is above the air at 10 °C, solved by bisection from the equations of the EnergyPlus reference. */
+function balanced(tilt, { wind, longwave, heat, sky }) {
+  const facing = Math.cos(tilt * Math.PI / 180)
+  const t = 283.15
+  const seen = ((1 + facing) / 2) ** 1.5 * sky
+  const lost = warmer => {
+    const cube = Math.abs(warmer) ** (1 / 3)
+    // Warm faces that look up and cold ones that look down stir the air.
+    const natural = tilt === 90 ? 1.31 * cube : (warmer > 0) === (tilt < 90)
+      ? 9.482 * cube / (7.283 - Math.abs(facing)) : 1.81 * cube / (1.382 + Math.abs(facing))
+    const convection = natural + 1.52 * (Math.hypot(natural, 3.26 * wind ** 0.89) - natural)
+    const emitted = 0.9 * boltzmann * (t + warmer) ** 4
+    const received = 0.9 * (seen * longwave + (1 - seen) * boltzmann * t ** 4)
+    return convection * warmer + emitted - received
+  }
+  let [low, high] = [-60, 90]
+  for (let i = 0; i < 60; i++) {
+    const middle = (low + high) / 2
+    if (lost(middle) < heat) low = middle
+    else high = middle
+  }
+  return low
+}
+
+test('faces of every tilt take the temperature at which natural convection, wind and longwave balance', () => {
+  for (const tilt of [0, 45, 90, 135, 180]) {
+    for (const wind of [0, 3]) {
+      for (const [heat, sky] of [[0, 1], [0, 0.5], [400, 1]]) {
+        const weather = new Array(8760).fill({ dry: 10, rh: 0.5, wind, dni: 0, dhi: 0, longwave: 200, windFrom: 0 })
+        const { outside } = outsideFace({ area: 1, azimuth: 0, tilt }, { ...face, sky }, weather,
+          { sky: skyTemperatures(weather, 101325), ...forced(weather, 1) }, () => heat)
+        near(outside.at(-1) - 10, balanced(tilt, { wind, longwave: 200, heat, sky }), 0.02)
+      }
+    }
+  }
+})
+
+test('sky values that no weather reaches are refused by name and hour', () => {
+  for (const [fields, reason] of [[{ longwave: 9999 }, 'longwave'], [{ longwave: 0 }, 'longwave'],
+    [{ longwave: undefined, cloud: 99 }, 'cloud'], [{ windFrom: 999 }, 'windFrom'],
+    [{ longwave: undefined, cloud: 0.5, rh: 0 }, 'rh too low to estimate longwave']]) {
+    const input = outdoors(building(1), { longwave: 300 })
+    Object.assign(input.weather[7], fields)
+    assert.deepEqual(year(input), { status: 'not assessed', reason: reason + ' in weather hour 7' })
+  }
+  run(outdoors(building(1), { longwave: 700 }))
+  run(outdoors(building(1), { longwave: 300, rh: 0 }))
 })
 
 test('an outside face needs a sky, a film and values in range', () => {
@@ -114,10 +169,11 @@ test('an outside face needs a sky, a film and values in range', () => {
     change(input.zones[0].envelope[1], input)
     assert.deepEqual(year(input), { status: 'not assessed', reason })
   }
-  refused((_, input) => { delete input.weather[5].longwave }, 'longwave or cloud')
+  refused((_, input) => { delete input.weather[5].longwave }, 'longwave or cloud in weather hour 5')
   refused(p => { delete p.film }, 'film')
   refused(p => { p.film = p.u }, 'resistance inside film')
   refused(p => { p.outside.sky = 2 }, 'outside sky')
   refused(p => { p.outside.roughness = 0.5 }, 'roughness')
   refused(p => { p.outside.wind = undefined }, 'outside wind')
+  refused(p => { p.outside.emittance = 0 }, 'emittance')
 })

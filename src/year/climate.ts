@@ -4,7 +4,7 @@ import { humidityRatio, pressureAt } from '../air.js'
 import { projection, type Projection } from '../plane.js'
 import { solarHour, sun, type Plane } from '../solar.js'
 import { range } from '../range.js'
-import { hours, monthDays, type YearInput } from './input.js'
+import { hours, monthDays, reading, type YearInput } from './input.js'
 import { brightening, skyShare } from './sky.js'
 import { forced, outsideFace, skyTemperatures, type Outside } from './outside.js'
 
@@ -34,6 +34,9 @@ function faces(weather: YearInput['weather'], pressure: number) {
     return outsideFace(plane, outside, weather, { sky, ...wind }, absorbed)
   }
 }
+
+/** Above any sunlight, W/m²: outside the atmosphere it stays below 1420. EPW files write 9999 for missing. */
+const brightest = 2000
 
 type Position = ReturnType<typeof sun>
 
@@ -68,10 +71,10 @@ export function climate(input: YearInput) {
       for (let h = 0; h < 24; h++, i++) {
         const w = input.weather[i]
         if (!w) throw new RangeError('weather hour ' + i)
-        range(w.dni, 'dni')
-        range(w.dhi, 'dhi')
-        range(w.wind, 'wind')
-        ratio[i] = humidityRatio(range(w.dry, 'dry', -100), w.rh, site)
+        reading(w.dni, 'dni', i, 0, brightest)
+        reading(w.dhi, 'dhi', i, 0, brightest)
+        reading(w.wind, 'wind', i)
+        ratio[i] = humidityRatio(reading(w.dry, 'dry', i, -100), reading(w.rh, 'rh', i, 0, 1), site)
         const time = solarHour(h + 0.5, month, input.longitude, input.utcOffset, day)
         positions[i] = sun(input.latitude, month, time, day)
       }

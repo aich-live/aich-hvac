@@ -6,7 +6,7 @@ import pow from '@stdlib/math-base-special-pow'
 import { air } from '../air.js'
 import type { Plane } from '../solar.js'
 import { range } from '../range.js'
-import { hours, type WeatherHour } from './input.js'
+import { hours, positive, reading, type WeatherHour } from './input.js'
 
 /** What an outside face meets. See YEAR.md for the values. */
 export interface Outside {
@@ -25,20 +25,23 @@ const boltzmann = 5.6697e-8
 const kelvin = 273.15
 const rad = Math.PI / 180
 
+/** Above any sky, W/m²: a blackbody at 90 °C. EPW files write 9999 for missing. */
+const warmest = 1000
+
 /** Longwave from the sky, W/m²: measured, or Clark and Allen's estimate with Walton's cloud factor. */
-function longwave(w: WeatherHour, pressure: number) {
-  if (w.longwave !== undefined) return range(w.longwave, 'longwave', Number.MIN_VALUE)
-  if (w.cloud === undefined) throw new RangeError('longwave or cloud')
-  const n = 10 * range(w.cloud, 'cloud', 0, 1)
+function longwave(w: WeatherHour, hour: number, pressure: number) {
+  if (w.longwave !== undefined) return reading(w.longwave, 'longwave', hour, positive, warmest)
+  if (w.cloud === undefined) throw new RangeError('longwave or cloud in weather hour ' + hour)
+  const n = 10 * reading(w.cloud, 'cloud', hour, 0, 1)
   const { dewPoint } = air(w.dry, w.rh, { pressure })
-  if (dewPoint === null) throw new RangeError('dew point')
+  if (dewPoint === null) throw new RangeError('rh too low to estimate longwave in weather hour ' + hour)
   const clear = 0.787 + 0.764 * ln((dewPoint + kelvin) / 273)
   const t = w.dry + kelvin
   return clear * (1 + n * (0.0224 + n * (0.00028 * n - 0.0035))) * boltzmann * t * t * t * t
 }
 
 export function skyTemperatures(weather: readonly WeatherHour[], pressure: number) {
-  return Float64Array.from(weather, w => Math.sqrt(Math.sqrt(longwave(w, pressure) / boltzmann)) - kelvin)
+  return Float64Array.from(weather, (w, i) => Math.sqrt(Math.sqrt(longwave(w, i, pressure) / boltzmann)) - kelvin)
 }
 
 /** Forced convection on very smooth surfaces, MoWiTT windward and leeward. */
@@ -58,10 +61,10 @@ function natural(warmer: number, tilt: number) {
     : 1.81 * strength / (1.382 + Math.abs(tilt))
 }
 
-function blown(w: WeatherHour, plane: Plane, tilt: number, windward: number, leeward: number) {
+function blown(w: WeatherHour, hour: number, plane: Plane, tilt: number, windward: number, leeward: number) {
   if (Math.abs(tilt) > 1 - 1e-9) return windward
   if (w.windFrom === undefined) return (windward + leeward) / 2
-  const facing = cos((range(w.windFrom, 'windFrom', 0, 360) - plane.azimuth) * rad)
+  const facing = cos((reading(w.windFrom, 'windFrom', hour, 0, 360) - plane.azimuth) * rad)
   return facing < -1e-9 ? leeward : windward
 }
 
@@ -74,14 +77,14 @@ export function outsideFace(plane: Plane, face: Outside, weather: readonly Weath
   const tilt = cos(plane.tilt * rad)
   const half = (1 + tilt) / 2
   const seen = half * Math.sqrt(half) * range(face.sky, 'outside sky', 0, 1)
-  const radiant = boltzmann * range(face.emittance, 'emittance', 0, 1)
+  const radiant = boltzmann * range(face.emittance, 'emittance', positive, 1)
   const roughness = range(face.roughness, 'roughness', 1)
   const film = new Float64Array(hours)
   const outside = new Float64Array(hours)
   let above = 0
   for (let i = 0; i < hours; i++) {
     const w = weather[i]!
-    const wind = blown(w, plane, tilt, forcing.windward[i]!, forcing.leeward[i]!)
+    const wind = blown(w, i, plane, tilt, forcing.windward[i]!, forcing.leeward[i]!)
     const air = w.dry + kelvin
     const sky = forcing.sky[i]! + kelvin
     const heat = absorbed(i)
@@ -98,7 +101,7 @@ export function outsideFace(plane: Plane, face: Outside, weather: readonly Weath
       above = next
       if (change < 0.01) break
     }
-    film[i] = range(h, 'outside film', Number.MIN_VALUE)
+    film[i] = range(h, 'outside film', positive)
     outside[i] = w.dry + above
   }
   return { film, outside }
