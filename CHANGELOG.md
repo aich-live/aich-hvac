@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 (2026-12-23)
 
 Results for constant set points are the same bits as in 0.3.0.
 
