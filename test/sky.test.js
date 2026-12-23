@@ -62,6 +62,18 @@ test('the brightening follows the published equations in every clearness range',
   assert.equal(met.size, 8)
 })
 
+test('a clearness at the edge of two ranges belongs to the upper one', () => {
+  // With the sun overhead the clearness is (100 + dni) / 100 without rounding.
+  for (const [i, dni] of [6.5, 23, 50, 95, 180, 350, 520].entries()) {
+    assert.equal((100 + dni) / 100, clearness[i])
+    const [, a, b, , d, e] = published[i + 1]
+    const bright = 100 / (1 + 0.50572 * 96.07995 ** -1.6364) / 1353
+    const light = brightening(1, { dni, dhi: 100 })
+    near(light.around, a + b * bright, 0.002)
+    near(light.horizon, d + e * bright, 0.002)
+  }
+})
+
 test('a tilted plane adds dome, sun and horizon, and level ground keeps the measured light', () => {
   const s = { east: 0, north: -0.6, up: 0.8 }
   const light = { around: 0.3, horizon: 0.1 }
