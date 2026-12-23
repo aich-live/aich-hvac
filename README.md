@@ -5,6 +5,12 @@ Estimate residential cooling loads, continuous outdoor airflow and fixed-rating 
 [![CI](https://github.com/aich-live/aich-hvac/actions/workflows/ci.yml/badge.svg)][ci]
 [![License](https://img.shields.io/badge/license-MIT_OR_Apache--2.0-blue)](#license)
 
+[![Room-by-room cooling loads of a six-room house over one day](https://raw.githubusercontent.com/aich-live/aich-hvac/main/docs/demo.webp)](https://hvac.aich.live)
+
+**[Live demo](https://hvac.aich.live)** · [Guide](https://hvac.aich.live/guide) · [Examples](https://hvac.aich.live/examples) · [API](https://hvac.aich.live/api) · [Validation](https://hvac.aich.live/validation)
+
+**Speed:** hourly loads, outdoor air and unit selection for six rooms in 0.66 ms. [Conditions and more figures](#performance)
+
 ## What it does
 
 - Estimate [annual energy and free-running comfort](./YEAR.md) with `year(input)`.
