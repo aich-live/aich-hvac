@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Compare heating with EnergyPlus 26.2.0 on Linux x86_64 with glibc 2.39 or later, one mechanism at a time.
-# Run from the root of a checkout. Usage: run.sh <programs at a time> <mechanisms, choices or warm> <climate> [climate ...]
+# Run from the root of a checkout. Usage: run.sh <programs at a time> <mechanisms, choices, nodes or warm> <climate> [climate ...]
 set -euo pipefail
 wide=$1
 study=$2

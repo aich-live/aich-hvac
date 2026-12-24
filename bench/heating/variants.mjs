@@ -53,3 +53,6 @@ export const warm = {
   ...Object.fromEntries([15, 25].map(depth =>
     [`aired ${depth} cm`, { plus: ['cooling'], mine: ['cooling', `${depth} cm`] }]))
 }
+
+/** The base beside engines with a second store. */
+export const nodes = { 'base': both() }

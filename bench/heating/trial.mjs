@@ -21,28 +21,47 @@ function convection(s) {
     const op = s.opaque.ua[s.hour];
     s.hw = s.glass.ua[s.hour];
     s.em = op / (1 - op / (9.1 * s.z.massArea));
-    s.md = s.storage + s.ms + s.em + s.behind;
-    s.sd = s.inside + s.hw + s.ms * (s.storage + s.em + s.behind) / s.md;
+    s.md = s.storage + s.ms + s.em + s.behind + (s.deep ?? 0);
+    s.sd = s.inside + s.hw + s.ms * (s.md - s.ms) / s.md;
     s.fs = 1 - s.fm - s.hw / (9.1 * s.z.totalArea);
 }
 function prepare(s, sky, i) {
     s.hour = i;
     s.film ??= 2.5;
-    convection(s);`
+    if (i > 0) convection(s);
+    else`
   const started = replace(model, 'function prepare(s, sky, i) {', circuit)
   return replace(started, 'const mean = s.behind > 0 ? s.mean', 's.last = surface;\n    const mean = s.behind > 0 ? s.mean')
-    .replace(/if \(i === 0 \|\| s\.varies\)\s*conductances\(s, i\);/, '')
+    .replace(/if \(i === 0 \|\| s\.varies\)(?=\s*conductances)/, '')
 }
 
-const trials = { 'trial films': films }
-export const trialNames = Object.keys(trials)
+/** A second store behind the first, `z.deep` = { capacity in J/K, ua in W/K } between the two. Its mean over the hour
+ * follows from that of the first, so it adds one conductance to the temperature at which it began the hour. */
+function deep(model) {
+  let next = replace(model, 's.md = s.storage + s.ms + s.em + s.behind;', `if (s.deep === undefined) {
+        const store = 2 * s.z.deep.capacity / 3600;
+        s.share = s.z.deep.ua / (store + s.z.deep.ua) || 0;
+        s.deep = store * s.share;
+        s.core = s.z.initialMass;
+    }
+    s.md = s.storage + s.ms + s.em + s.behind + s.deep;`)
+  next = replace(next, '(s.storage + s.em + s.behind) / s.md', '(s.storage + s.em + s.behind + s.deep) / s.md')
+  next = replace(next, 's.massBase = (s.storage * s.mass', 's.massBase = (s.deep * s.core + s.storage * s.mass')
+  next = replace(next, 'const residual = envelopeGain', 'const residual = s.deep * (s.core - mean) + envelopeGain')
+  return replace(next, 's.mass = 2 * mean - s.mass;',
+    's.core = 2 * (s.core + s.share * (mean - s.core)) - s.core;\n    s.mass = 2 * mean - s.mass;')
+}
 
+const parts = { deep, films }
+
+/** The engine with the changes that a name lists, such as "trial deep films". */
 export async function trial(name) {
   const root = new URL('../../', import.meta.url)
   const target = new URL(`node_modules/.trial/${name.replace(/ /g, '-')}/`, root)
   cpSync(new URL('dist/', root), target, { recursive: true })
   writeFileSync(new URL('package.json', target), '{"type":"module"}')
   const file = new URL('year/model.js', target)
-  writeFileSync(file, trials[name](readFileSync(file, 'utf8')))
+  const changed = name.split(' ').slice(1).reduce((text, part) => parts[part](text), readFileSync(file, 'utf8'))
+  writeFileSync(file, changed)
   return (await import(pathToFileURL(new URL('index.js', target).pathname))).year
 }

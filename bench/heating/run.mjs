@@ -1,5 +1,5 @@
 // Runs one climate: every dwelling, use and variant in both programs. Prints one JSON line for each pair.
-// Usage: run.mjs <EnergyPlus folder> <work folder> <climate> [programs at a time] [mechanisms, choices or warm]
+// Usage: run.mjs <EnergyPlus folder> <work folder> <climate> [programs at a time] [mechanisms, choices, nodes or warm]
 import { execFile } from 'node:child_process'
 import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { promisify } from 'node:util'
@@ -8,13 +8,18 @@ import { readWeather } from '../hours/weather.mjs'
 import { dwelling, dwellingNames, useNames } from './dwellings.mjs'
 import { yearInput } from './mine.mjs'
 import { energyPlusInput, outputs } from './plus.mjs'
-import { trial, trialNames } from './trial.mjs'
+import { trial } from './trial.mjs'
 import * as studies from './variants.mjs'
 import { changed, fetchMadrid, released, soilMonths } from './weather.mjs'
 
 const [home, work, climate, wide = '2', study = 'mechanisms'] = process.argv.slice(2)
 const variants = studies[study]
-const depths = { mechanisms: [[], ['25 cm']], choices: [['15 cm']], warm: [['cooling'], ['cooling', '15 cm']] }[study]
+/** Changed engines and what `year` leaves out with each. */
+const trials = {
+  mechanisms: [['trial films'], ['trial films', '25 cm']], choices: [['trial films', '15 cm']],
+  warm: [['trial films', 'cooling'], ['trial deep', 'cooling'], ['trial deep films', 'cooling']],
+  nodes: [['trial deep'], ['trial deep films']]
+}[study]
 const run = promisify(execFile)
 
 function figures(heating, cooling, operative) {
@@ -93,9 +98,8 @@ async function main() {
     const { print } = jobsOf(source, ground, name, use)
     return [...Object.entries(variants).map(([variant, { plus, mine }]) =>
       () => print(variant, new Set(plus), year, new Set(mine))),
-    ...trialNames.flatMap(one => depths.map(extra => async () =>
-      print([one, ...extra].join(' '), new Set(extra.filter(name => name === 'cooling')), await trial(one),
-        new Set(extra))))]
+    ...trials.map(([one, ...extra]) => async () => print([one, ...extra].join(' '),
+      new Set(extra.filter(name => name === 'cooling')), await trial(one), new Set(extra)))]
   }))
   const worker = async () => {
     for (let task = tasks.shift(); task; task = tasks.shift()) await task()

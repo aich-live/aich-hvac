@@ -23,6 +23,39 @@ function stored(fromRoom, reach) {
 
 const thickness = layers => layers.reduce((sum, one) => sum + one.thickness, 0)
 
+/** What lies behind the first 10 cm, up to 30 cm or the first insulation: J/(m² K), and W/(m² K) between the middles
+ * of the two parts. */
+function behind(fromRoom, reach) {
+  const front = 0.1
+  let depth = 0
+  const store = { heat: 0, resistance: 0, thick: 0 }
+  let near = 0
+  for (const one of fromRoom) {
+    if (one.density < 100) break
+    const end = Math.min(depth + one.thickness, reach)
+    const past = Math.max(0, end - Math.max(depth, front))
+    near += Math.max(0, Math.min(end, front) - Math.max(depth, front / 2)) / one.conductivity
+    store.heat += past * one.density * one.heat
+    store.resistance += past / one.conductivity
+    depth = end
+  }
+  return store.heat ? { heat: store.heat, ua: 1 / (near + store.resistance / 2) } : { heat: 0, ua: 0 }
+}
+
+function deepOf(house, room) {
+  const back = name => behind([...house.layers[name]].reverse(), 0.3)
+  const own = [...room.walls.map(w => [w.gross - w.glass, back('wall')]),
+    ...room.roofed ? [[room.floor, back('roof')]] : [], ...room.grounded ? [[room.floor, back('floor')]] : []]
+  for (const { a, b, kind, area } of house.partitions) {
+    const layers = house.layers[kind]
+    const half = Math.min(0.3, thickness(layers) / 2)
+    if (a === room.name) own.push([area, behind(layers, half)])
+    if (b === room.name) own.push([area, behind([...layers].reverse(), half)])
+  }
+  const sum = key => own.reduce((total, [area, each]) => total + area * each[key], 0)
+  return { capacity: sum('heat'), ua: sum('ua') }
+}
+
 /** Faces of a room that store heat: area and J/(m² K). */
 function faces(house, room, reach) {
   const { layers } = house
@@ -73,7 +106,7 @@ export function yearInput(house, weather, ground, off) {
     const density = hours.map(h => air(h.dry, h.rh, site).dryDensity)
     const flow = off.has('leakage') ? 0 : room.volume * airChanges / 3600
     const open = density.map(each => room.volume * windowChanges / 3600 * each)
-    return { name: room.name, totalArea: massArea + glass, massArea, initialMass: heat,
+    return { name: room.name, deep: deepOf(house, room), totalArea: massArea + glass, massArea, initialMass: heat,
       capacity: off.has('storage') ? 100 * massArea : own.reduce((sum, [area, each]) => sum + area * each, 0),
       envelope: envelope(house, room, ground, off), windKgPerM: 0, sensible: room.sensible, latent: 0, limits: [],
       dryKgPerS: density.map(each => flow * each),
