@@ -17,7 +17,8 @@ const variants = studies[study]
 /** Changed engines and what `year` leaves out with each. */
 const trials = {
   mechanisms: [['trial films'], ['trial films', '25 cm']], choices: [['trial films', '15 cm']],
-  warm: [['trial films', 'cooling'], ['trial deep', 'cooling'], ['trial deep films', 'cooling'], ['trial films within', 'cooling']],
+  warm: [['trial films', 'cooling'], ['trial deep', 'cooling'], ['trial deep films', 'cooling'],
+    ['trial films within', 'cooling']],
   nodes: [['trial deep'], ['trial deep films'], ['trial films'], ['trial films within']]
 }[study]
 const run = promisify(execFile)
