@@ -95,8 +95,8 @@ against 27,451 from EnergyPlus.
 - *Later hours.* The faces go on giving off water after 19:00: with house B the peak is 10 to 16 % above the references
   in the heavy dwellings of Bangkok, where `year` is 0 to 4 % above.
 - *Hours above 80 %, not cooled.* All misses are in Bangkok and Singapore. The humidity ratio by the hour of the day
-  agrees within about 0.3 g/kg; the temperature does not. In the timber dwelling cooled in the evening the first room is 2 °C cooler than in
-  EnergyPlus at 17:00.
+  is within 1.3 g/kg of the penetration depth, but the air is up to 1.6 °C off. A change of 1 °C moves the relative
+  humidity by about 5 points at 80 %.
 
 Cooling in the evening instead of all day takes this much less heat out of the three dwellings in Bangkok: 26 to 27 % by
 `year`, 20 to 21 % with house A, 17 to 20 % with house B, 11 to 26 % by the references.
