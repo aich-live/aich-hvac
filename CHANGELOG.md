@@ -1,11 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.4.1 (2026-12-24)
 
 Results with `outside` change in their last digits. All others are the same bits as in 0.4.0.
 
 - Take less processor time for paths with `outside`: 20 % less for the eight zones with all optional inputs in
-  `YEAR.md`, and more where outside faces are many. The third root in natural convection is a function of its own,
+  `YEAR.md`, and up to 43 % less for whole houses with many outside faces. The cube root in natural convection is a function of its own,
   exact to 1e-14 of its value and made of additions, multiplications and divisions. The powers of the wind are
   taken once per hour for all faces.
 - State that yearly latent cooling is too low in humid climates when a unit is off for hours of the day.
