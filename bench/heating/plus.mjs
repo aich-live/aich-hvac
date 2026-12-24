@@ -1,6 +1,6 @@
 // A dwelling as an EnergyPlus 26.2 input (epJSON). Fields left out keep the defaults of its schema. `off` names the
 // mechanisms that a run leaves out, as listed in variants.mjs.
-import { airChanges, cool, glazing, heat, height, outerFilm } from './dwellings.mjs'
+import { airChanges, cool, glazing, heat, height, outerFilm, windowChanges } from './dwellings.mjs'
 
 const corners = points => points.map(([x, y, z]) =>
   ({ vertex_x_coordinate: x, vertex_y_coordinate: y, vertex_z_coordinate: z }))
@@ -126,6 +126,9 @@ function conditioning(rooms, off) {
     'ZoneInfiltration:DesignFlowRate': perRoom(rooms, r => ({ [zone]: r.name, schedule_name: 'on',
       design_flow_rate_calculation_method: 'Flow/Zone',
       design_flow_rate: off.has('leakage') ? 0 : r.volume * airChanges / 3600 })),
+    ...off.has('cooling') ? { 'ZoneVentilation:DesignFlowRate': perRoom(rooms, r => ({ [zone]: r.name,
+      schedule_name: 'on', design_flow_rate_calculation_method: 'Flow/Zone', delta_temperature: 0,
+      design_flow_rate: r.volume * windowChanges / 3600, minimum_indoor_temperature: cool })) } : {},
     'OtherEquipment': perRoom(rooms, r => ({ schedule_name: 'on', design_level_calculation_method: 'EquipmentLevel',
       [zone]: r.name, design_level: r.sensible, fraction_radiant: 0.5 })),
     'ZoneControl:Thermostat': perRoom(rooms, r => ({ zone_or_zonelist_name: r.name,
@@ -147,7 +150,7 @@ function conditioning(rooms, off) {
 }
 
 export const outputs = { heating: 'Zone Ideal Loads Zone Sensible Heating Rate',
-  cooling: 'Zone Ideal Loads Zone Sensible Cooling Rate' }
+  cooling: 'Zone Ideal Loads Zone Sensible Cooling Rate', operative: 'Zone Operative Temperature' }
 
 export function energyPlusInput(house, soilMonths, off) {
   return {
@@ -168,7 +171,7 @@ export function energyPlusInput(house, soilMonths, off) {
       constant_temperature_schedule_name: 'below ground' } },
     'Zone': Object.fromEntries(house.rooms.map(r => [r.name, { volume: r.volume, floor_area: r.floor }])),
     ...constructions(house, off), ...geometry(house, off), ...conditioning(house.rooms, off),
-    'Schedule:Compact': { 'on': always(1), 'heat and cool': always(4), 'heat to': always(heat), 'cool to': always(cool),
+    'Schedule:Compact': { 'on': always(1), 'heat and cool': always(4), 'heat to': always(heat), 'cool to': always(off.has('cooling') ? 100 : cool),
       'below ground': monthly(soilMonths) },
     'ThermostatSetpoint:DualSetpoint': { 'set points': { heating_setpoint_temperature_schedule_name: 'heat to',
       cooling_setpoint_temperature_schedule_name: 'cool to' } },

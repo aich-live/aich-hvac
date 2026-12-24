@@ -45,3 +45,11 @@ export const choices = {
     [`inside ${name}`, { plus: [`inside ${name}`], mine: [] }])),
   ...Object.fromEntries([15, 20, 30, 50].map(depth => [`${depth} cm`, { plus: [], mine: [`${depth} cm`] }]))
 }
+
+/** Nothing is cooled, and windows open above 24 °C while it is cooler outside. Counts operative hours above 28 °C. */
+export const warm = {
+  'aired': both('cooling'),
+  'aired films': { plus: ['cooling', 'films'], mine: ['cooling'] },
+  ...Object.fromEntries([15, 25].map(depth =>
+    [`aired ${depth} cm`, { plus: ['cooling'], mine: ['cooling', `${depth} cm`] }]))
+}

@@ -35,6 +35,8 @@ const glassShare = { north: 0.08, east: 0.12, south: 0.25, west: 0.12 }
 
 export const height = 2.7
 export const airChanges = 0.5
+/** Of open windows. */
+export const windowChanges = 5
 export const heat = 20
 export const cool = 24
 export const outerFilm = 29.3

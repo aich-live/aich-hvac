@@ -1,6 +1,6 @@
 // A dwelling as an input of `year`, with every optional input that has a counterpart in EnergyPlus.
 import { air } from 'aich-hvac'
-import { airChanges, cool, glazing, heat, height, outerFilm, resistance } from './dwellings.mjs'
+import { airChanges, cool, glazing, heat, height, outerFilm, resistance, windowChanges } from './dwellings.mjs'
 import { incidence, outerFilm as ratedFilm } from './glass.mjs'
 
 /** Inside film of BESTEST, NREL/TP-472-6231. */
@@ -70,12 +70,15 @@ export function yearInput(house, weather, ground, off) {
     const glass = off.has('glass') ? 0 : room.walls.reduce((sum, w) => sum + w.glass, 0)
     const massArea = own.reduce((sum, [area]) => sum + area, 0) +
       (off.has('glass') ? room.walls.reduce((sum, w) => sum + w.glass, 0) : 0)
+    const density = hours.map(h => air(h.dry, h.rh, site).dryDensity)
     const flow = off.has('leakage') ? 0 : room.volume * airChanges / 3600
+    const open = density.map(each => room.volume * windowChanges / 3600 * each)
     return { name: room.name, totalArea: massArea + glass, massArea, initialMass: heat,
       capacity: off.has('storage') ? 100 * massArea : own.reduce((sum, [area, each]) => sum + area * each, 0),
       envelope: envelope(house, room, ground, off), windKgPerM: 0, sensible: room.sensible, latent: 0, limits: [],
-      dryKgPerS: hours.map(h => flow * air(h.dry, h.rh, site).dryDensity),
-      control: { kind: 'ideal', heat, cool, maxRatio: 1, heatCOP: 1, coolCOP: 1 } }
+      dryKgPerS: density.map(each => flow * each),
+      ...off.has('cooling') ? { windows: { above: cool, dryKgPerS: open } } : {},
+      control: { kind: 'ideal', heat, cool: off.has('cooling') ? null : cool, maxRatio: 1, heatCOP: 1, coolCOP: 1 } }
   })
   const walls = off.has('partitions') ? [] : house.partitions.map(({ a, b, kind, area }) => ({ a, b, join: 'mass',
     ua: area / (2 / inside + resistance(house.layers[kind])) }))

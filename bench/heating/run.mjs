@@ -1,5 +1,5 @@
 // Runs one climate: every dwelling, use and variant in both programs. Prints one JSON line for each pair.
-// Usage: run.mjs <EnergyPlus folder> <work folder> <climate> [programs at a time] [mechanisms or choices]
+// Usage: run.mjs <EnergyPlus folder> <work folder> <climate> [programs at a time] [mechanisms, choices or warm]
 import { execFile } from 'node:child_process'
 import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { promisify } from 'node:util'
@@ -14,16 +14,17 @@ import { changed, fetchMadrid, released, soilMonths } from './weather.mjs'
 
 const [home, work, climate, wide = '2', study = 'mechanisms'] = process.argv.slice(2)
 const variants = studies[study]
-const depths = study === 'mechanisms' ? [[], ['25 cm']] : [['15 cm']]
+const depths = { mechanisms: [[], ['25 cm']], choices: [['15 cm']], warm: [['cooling'], ['cooling', '15 cm']] }[study]
 const run = promisify(execFile)
 
-function figures(heating, cooling) {
+function figures(heating, cooling, operative) {
   const total = zones => Array.from({ length: 8760 }, (_, i) => zones.reduce((sum, zone) => sum + zone[i], 0))
   const [heat, cool] = [total(heating), total(cooling)]
   const kWh = hours => Number((hours.reduce((sum, w) => sum + w, 0) / 1000).toFixed(1))
   const peak = hours => Number((hours.reduce((most, w) => Math.max(most, w), 0) / 1000).toFixed(4))
   return { heating: kWh(heat), heatingPeak: peak(heat), cooling: kWh(cool), coolingPeak: peak(cool),
-    firstTenDays: kWh(heat.slice(0, 240)) }
+    firstTenDays: kWh(heat.slice(0, 240)),
+    warmHours: operative.map(zone => zone.reduce((count, t) => count + (t > 28 ? 1 : 0), 0)) }
 }
 
 async function reference(folder, epw, input, rooms) {
@@ -39,7 +40,7 @@ async function reference(folder, epw, input, rooms) {
     if (at < 0) throw new Error(`no column for ${name}: ${output}`)
     return rows.map(row => Number(row[at]))
   })
-  const found = figures(series(outputs.heating), series(outputs.cooling))
+  const found = figures(series(outputs.heating), series(outputs.cooling), series(outputs.operative))
   unlinkSync(csv)
   return found
 }
@@ -48,7 +49,7 @@ function own(solve, input) {
   const result = solve(input)
   if (result.status !== 'assessed') throw new Error(result.reason)
   return figures(result.zones.map(z => z.sensible.map(w => Math.max(0, w))),
-    result.zones.map(z => z.sensible.map(w => Math.max(0, -w))))
+    result.zones.map(z => z.sensible.map(w => Math.max(0, -w))), result.zones.map(z => z.operative))
 }
 
 const epws = new Map()
@@ -93,7 +94,8 @@ async function main() {
     return [...Object.entries(variants).map(([variant, { plus, mine }]) =>
       () => print(variant, new Set(plus), year, new Set(mine))),
     ...trialNames.flatMap(one => depths.map(extra => async () =>
-      print([one, ...extra].join(' '), new Set(), await trial(one), new Set(extra))))]
+      print([one, ...extra].join(' '), new Set(extra.filter(name => name === 'cooling')), await trial(one),
+        new Set(extra))))]
   }))
   const worker = async () => {
     for (let task = tasks.shift(); task; task = tasks.shift()) await task()
