@@ -53,3 +53,61 @@ of each evening, and the air is solved by the analytical solution. The reported 
 - At most 15 % more run time.
 
 No constant is fitted to EnergyPlus.
+
+## Results
+
+`bash bench/moisture/run.sh 3 <climate...>`, then `node bench/moisture/judge.mjs <log ...>`: 225 runs of EnergyPlus, 105
+rooms a schedule. Run times: `node bench/moisture/time.mjs <weather file>`.
+
+**The two references.** Cooled all day they agree on the yearly latent cooling to 0.3 % in the humid climates. They
+agree on the humidity because the unit's set point fixes it. Cooled in the evening they do not:
+
+| Cooled 18:00 to 6:00, three dwellings together | 15 times | Penetration depth | No store |
+| --- | --- | --- | --- |
+| Bangkok, latent, kWh a year | 41,512 | 33,178 | 27,451 |
+| Singapore | 53,735 | 42,322 | 34,058 |
+| Miami | 29,060 | 22,698 | 18,726 |
+| Phoenix | 2,232 | 1,737 | 1,632 |
+| London | 1,697 | 1,454 | 1,334 |
+
+The largest first hour of 15 times the capacity is 1.2 to 2.4 times that of the penetration depth. Rooms of the heavy
+dwellings in Singapore are above 60 % for about 10 hours a year with one and 4,000 with the other. So neither the first
+hour nor the hours above 60 % between two evenings can be stated from these references.
+
+**The models.** Rooms or dwellings within the limits, of all:
+
+| Limit | `year` | Air alone | House A | House B | Every face |
+| --- | --- | --- | --- | --- | --- |
+| Latent cooling, humid climates | 9 of 18 | 9 of 18 | 18 of 18 | 18 of 18 | 18 of 18 |
+| First hour | 1 of 105 | 58 of 105 | 67 of 105 | 73 of 105 | 76 of 105 |
+| Later hours no farther off than `year` | | 105 of 105 | 5 of 105 | 1 of 105 | 5 of 105 |
+| Above 60 %, evening cooling | | 32 of 105 | 40 of 105 | 78 of 105 | 59 of 105 |
+| Above 60 %, not cooled | | 84 of 105 | 90 of 105 | 94 of 105 | 102 of 105 |
+| Above 80 %, evening cooling | | 42 of 105 | 64 of 105 | 104 of 105 | 88 of 105 |
+| Above 80 %, not cooled | | 84 of 105 | 89 of 105 | 89 of 105 | 90 of 105 |
+| Added run time | | not timed | not timed | 15 to 22 % | 31 to 38 % |
+
+Only the limit on the yearly latent cooling holds in every case. `year` alone is 28 to 31 % low there with evening
+cooling, house A 4 to 7 % low and house B between the references. Without a store the trial gives 27,592 kWh in Bangkok
+against 27,451 from EnergyPlus.
+
+- *First hour.* In Phoenix the latent part is 29 to 54 % low with either store. The sensible part is `year`'s own.
+- *Later hours.* The faces go on giving off water after 19:00: with house B the peak is 10 to 16 % above the references
+  in the heavy dwellings of Bangkok, where `year` is 0 to 4 % above.
+- *Hours above 80 %, not cooled.* All misses are in Bangkok and Singapore. The humidity ratio by the hour of the day
+  agrees within about 0.3 g/kg; the temperature does not. In the timber dwelling cooled in the evening the first room is 2 °C cooler than in
+  EnergyPlus at 17:00.
+
+Cooling in the evening instead of all day takes this much less heat out of the three dwellings in Bangkok: 26 to 27 % by
+`year`, 20 to 21 % with house A, 17 to 20 % with house B, 11 to 26 % by the references.
+
+`src` is that of 0.4.0, and the trial only reads what `year` returns, so the results of `year` keep their bits.
+
+**The published first hour.** The comparison of `bench/hours` gives a first hour up to 43 % low. Its reference has the
+same excess of water. With it taken out the worst room is 40 % low and the light rooms in Tampa are 21 to 24 % low
+instead of 26 to 29 %.
+
+**Not covered.** The model with combined heat and moisture transfer of EnergyPlus was not run: it needs sorption and
+liquid transport data for every layer, and no public source for them was found. The balance of water closes less well
+where little water is taken out: for the penetration depth in Phoenix the reported cooling is 5 % below what came in.
+Real units hold another humidity than 50 %, no room exchanges air with another, and every dwelling is synthetic.

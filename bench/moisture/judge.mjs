@@ -59,19 +59,24 @@ for (const key of ['above60', 'above80']) {
   }))
 }
 
+/** Rooms of a list of cases that keep the limit on hours. */
+const hoursKept = (limit, list) => m => m === 'today' ? [] : list.flatMap(one => one.mine[m].map((room, i) => {
+  const [a, b] = [one.plus[15][i][`above${limit}`], one.plus.depth[i][`above${limit}`]]
+  const x = room[`above${limit}`]
+  return Math.abs(beyond(x, a, b)) <= Math.max(100, 0.1 * nearer(x, a, b))
+}))
+const within = key => m => rooms(evenings, m, key).map(x => x >= -10 && x <= 15)
 const passes = {
-  'Latent cooling within 10 % in humid climates': m => all.filter(one => humid.includes(one.climate) &&
+  'Latent cooling within 10 %, humid climates, houses': m => all.filter(one => humid.includes(one.climate) &&
     one.schedule !== 'open').map(one => Math.abs(share(house(one.mine[m], 'latent'), house(one.plus[15], 'latent'),
     house(one.plus.depth, 'latent'))) <= 10),
-  'First hour within −10 to +15 %, rooms': m => rooms(evenings, m, 'first').map(x => x >= -10 && x <= 15),
+  'First hour within −10 to +15 %, rooms': within('first'),
+  'Its latent part alone': within('firstLatent'),
   'Later hours no farther off than today, rooms': m => rooms(evenings, m, 'later').map((x, i) =>
     Math.abs(x) <= Math.abs(rooms(evenings, 'today', 'later')[i]) + 0.5),
-  ...Object.fromEntries([60, 80].map(limit => [`Hours above ${limit} %, rooms`, m => m === 'today' ? []
-    : all.flatMap(one => one.mine[m].map((room, i) => {
-      const [a, b] = [one.plus[15][i][`above${limit}`], one.plus.depth[i][`above${limit}`]]
-      const x = room[`above${limit}`]
-      return Math.abs(beyond(x, a, b)) <= Math.max(100, 0.1 * nearer(x, a, b))
-    }))]))
+  'Later hours within −10 to +15 %': within('later'),
+  ...Object.fromEntries([60, 80].flatMap(limit => ['day', 'evening', 'open'].map(schedule =>
+    [`Hours above ${limit} %, rooms, ${schedule}`, hoursKept(limit, all.filter(one => one.schedule === schedule))])))
 }
 table(['Limit', ...models], Object.entries(passes).map(([name, test]) => [name, ...models.map(m => {
   const found = test(m)
