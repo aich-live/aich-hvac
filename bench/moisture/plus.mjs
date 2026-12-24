@@ -7,7 +7,8 @@ import { faces, furniturePerFloor, materials } from './materials.mjs'
 export const outputs = { sensible: 'Zone Ideal Loads Zone Sensible Cooling Rate',
   latent: 'Zone Ideal Loads Zone Latent Cooling Rate', heating: 'Zone Ideal Loads Zone Sensible Heating Rate' }
 export const states = { air: 'Zone Mean Air Temperature', humidity: 'Zone Air Relative Humidity',
-  ratio: 'Zone Air Humidity Ratio' }
+  ratio: 'Zone Air Humidity Ratio', leaksIn: 'Zone Infiltration Latent Heat Gain Energy',
+  leaksOut: 'Zone Infiltration Latent Heat Loss Energy' }
 
 /** Hours of the day in which a unit cools. */
 export const runs = { day: () => true, evening: hour => hour >= 18 || hour < 6, open: () => false }
@@ -48,6 +49,9 @@ function store(input, house, pressure, kind) {
     return
   }
   input.HeatBalanceAlgorithm = { all: { algorithm: 'MoisturePenetrationDepthConductionTransferFunction' } }
+  const facing = Object.values(input.Construction).map(layers => Object.values(layers).at(-1))
+  const missing = facing.filter(key => input.Material[key] && key !== 'furniture' && !faces[key])
+  if (missing.length) throw new Error(`no moisture properties for ${missing}`)
   const inside = [...Object.entries(faces).filter(([key]) => input.Material[key]), ['furniture', ['wood', 0]]]
   input['MaterialProperty:MoisturePenetrationDepth:Settings'] = Object.fromEntries(inside.map(([key, face]) =>
     [key, settings(face, input.Material[key].density, pressure)]))

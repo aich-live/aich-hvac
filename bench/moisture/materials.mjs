@@ -1,4 +1,4 @@
-// Moisture properties of the inside faces, and the buffer of whole houses as measured. Every number has a public source.
+// Moisture properties of the inside faces, and the buffer of whole houses as measured. All from public sources.
 // NREL/JA-5500-68907 is https://www.osti.gov/servlets/purl/1422029, table 2 and equations 14 and 15.
 // NREL/JA-5500-65149 is https://www.osti.gov/servlets/purl/1239643, table 2.
 // BYG-DTU R-126 is https://backend.orbit.dtu.dk/ws/portalfiles/portal/2415500/byg-r126.pdf, table 3-1 of appendix 3.

@@ -28,7 +28,8 @@ function prepare(f, saturated, kelvin) {
   const { into, deeper } = layers(f, kelvin)
   const hold = (state, depth) => f.slope(state) * depth * f.area / seconds
   const [first, second] = [hold(f.near, f.first), hold(f.far, f.second)]
-  // second (far' - far) = deeper s (near' - far'), first (near' - near) = into (air - s near') - deeper s (near' - far')
+  // second (far' - far) = deeper s (near' - far')
+  // first (near' - near) = into (air - s near') - deeper s (near' - far')
   const g = deeper * saturated
   const share = g / (second + g)
   const total = first + into * saturated + g * (1 - share)
@@ -69,7 +70,8 @@ function ratioAt(share, t, pressure) {
 export function humidity(zone, { volume, buffers, flow, outside, gain, cools, cap, pressure, start }) {
   const size = zone.air.length
   const result = { latent: new Float64Array(size), ratio: new Float64Array(size), relative: new Float64Array(size) }
-  const room = { w: ratioAt(start, zone.air[0], pressure), mass: 0, density: 0, faces: buffers.map(b => face(b, start)) }
+  const room = { w: ratioAt(start, zone.air[0], pressure), mass: 0, density: 0,
+    faces: buffers.map(b => face(b, start)) }
   for (let i = 0; i < size; i++) {
     const t = zone.air[i]
     const surface = (zone.operative[i] - 0.3 * t) / 0.7

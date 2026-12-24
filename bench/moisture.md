@@ -21,23 +21,33 @@ household's people: 3.42, 5.46, 7.19, 8.85 and 10.36 kg a day for 1 to 5 (NREL/J
 
 The reference of a figure is the range between the two. A difference is counted from its nearer end.
 
-*Changed after the first Bangkok runs, before any other climate:* EnergyPlus solves the air by `AnalyticalSolution`, not
-by its default backward difference of third order. When a unit starts, the default takes out more water than the room
-holds. Evening cooling of one room with 15 times the capacity removed 3953 kWh a year in 10-minute steps and 3717 kWh
-in 2-minute steps, against 2951 kWh for cooling all day, which must be the most. The analytical solution gives 3078 and
-3086 kWh. No limit was changed.
+*Changed after the first runs, with every limit and both models as they were:* the latent cooling that EnergyPlus
+reports is more water than came into the room, and the excess falls in the step in which a unit starts. One room in
+Singapore, cooled in the evening, kWh a year:
+
+| Air holds | Solution of the air | Steps an hour | Reported | Came in |
+| --- | --- | --- | --- | --- |
+| 1 time | third order (the default) | 6 | 2429 | 2195 |
+| 1 time | analytical | 6 / 60 | 2309 / 2307 | 2165 / 2176 |
+| 15 times | third order (the default) | 6 | 5211 | 3426 |
+| 15 times | analytical | 6 | 3945 | 3417 |
+| 15 times | Euler | 6 | 4337 | 3418 |
+
+What came in is the same for every solution. So the reference is what came in, with the excess taken from the first hour
+of each evening, and the air is solved by the analytical solution. The reported figures stand beside it.
 
 **Models tried**, at most two:
 
 1. One buffer for the whole house, as measured in furnished house B of NREL/JA-5500-65149, table 2: 504 m² for 195 m²
-   of floor, 0.020 and 0.176 m deep. House A, hardly furnished, gives the lower end: 162 m² for 143 m², 0.019 and 0.113 m.
+   of floor, 0.020 and 0.176 m deep. House A, hardly furnished, gives the lower end: 162 m² for 143 m², 0.019 and
+   0.113 m.
 2. If the first fails: every inside face by its material.
 
 **Limits.**
 
 - Yearly latent cooling within ±10 % in Bangkok, Singapore and Miami.
-- Evening cooling: the largest first hour, sensible and latent, within −10 to +15 % in every room. The largest later hour
-  no farther off than `year` without storage.
+- Evening cooling: the largest first hour, sensible and latent, within −10 to +15 % in every room. The largest later
+  hour no farther off than `year` without storage.
 - Hours of the room air above 60 % and above 80 % relative humidity within ±10 % or ±100 h, whichever is larger.
 - Sensible results, and every result without the new input, keep the bits of 0.4.0.
 - At most 15 % more run time.

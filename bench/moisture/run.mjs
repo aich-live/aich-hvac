@@ -1,5 +1,5 @@
 // One climate: every dwelling and schedule in EnergyPlus with two or more stores, in `year` as it is and with a
-// buffer. Prints one JSON line for each. Usage: run.mjs <EnergyPlus folder> <work folder> <climate> [programs at a time]
+// buffer. One JSON line for each. Usage: run.mjs <EnergyPlus folder> <work folder> <climate> [programs at a time]
 import { execFile } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { promisify } from 'node:util'
@@ -21,8 +21,16 @@ const vapourHeat = 2501000 + 1860 * 24
 const sum = list => list.reduce((total, x) => total + x, 0)
 const round = (x, digits = 1) => Number(x.toFixed(digits))
 
-/** Figures of one room. `hours` holds W and shares by the hour. */
-function figures({ sensible, latent, relative, air }) {
+/** Latent cooling with the water that a room took in, W by the hour. EnergyPlus reports more than that, all of it
+ * when a unit starts; `net` is what leaks and people brought in a year, in Wh. */
+function balanced(latent, net) {
+  const start = sum(latent.filter((_, i) => i % 24 === 18))
+  const share = Math.max(0, 1 - (sum(latent) - net) / start)
+  return latent.map((w, i) => i % 24 === 18 ? w * share : w)
+}
+
+/** Figures of one room. The lists hold W, °C and shares by the hour. */
+function figures({ sensible, latent, relative, air, ratio }) {
   const total = sensible.map((w, i) => w + latent[i])
   const most = (list, counts) => round(list.reduce((top, w, i) => counts(i % 24) ? Math.max(top, w) : top, 0), 0)
   const above = limit => relative.reduce((count, x) => count + (x > limit ? 1 : 0), 0)
@@ -33,10 +41,10 @@ function figures({ sensible, latent, relative, air }) {
     latentPeak: most(latent, () => true), first: most(total, h => h === 18), firstLatent: most(latent, h => h === 18),
     later: most(total, later), above60: above(0.6), above80: above(0.8),
     meanHumidity: round(sum(relative) / relative.length, 4), meanAir: round(sum(air) / air.length, 2),
-    day: { air: byHour(air), relative: byHour(relative), latent: byHour(latent) } }
+    day: { air: byHour(air), ratio: byHour(ratio.map(x => 1000 * x)), latent: byHour(latent) } }
 }
 
-async function reference(folder, epw, input, rooms) {
+async function reference(folder, epw, input, rooms, evening) {
   mkdirSync(folder, { recursive: true })
   writeFileSync(`${folder}/in.epJSON`, JSON.stringify(input))
   const from = performance.now()
@@ -52,9 +60,15 @@ async function reference(folder, epw, input, rooms) {
     if (at < 0) throw new Error(`no column ${owner}:${name}`)
     return rows.map(row => Number(row[at]))
   }
-  const found = rooms.map(({ name }) => figures({ sensible: series(`${name} unit`, outputs.sensible),
-    latent: series(`${name} unit`, outputs.latent), air: series(name, states.air),
-    relative: series(name, states.humidity).map(x => x / 100) }))
+  const found = rooms.map(({ name, latent: gain }) => {
+    const reported = series(`${name} unit`, outputs.latent)
+    const net = (sum(series(name, states.leaksIn)) - sum(series(name, states.leaksOut))) / 3600 + gain * 8760
+    const own = { sensible: series(`${name} unit`, outputs.sensible), air: series(name, states.air),
+      ratio: series(name, states.ratio), relative: series(name, states.humidity).map(x => x / 100) }
+    const { latent, first, firstLatent } = figures({ ...own, latent: reported })
+    return { ...figures({ ...own, latent: evening ? balanced(reported, net) : reported }),
+      cameIn: round(net / 1000), reported: { latent, first, firstLatent } }
+  })
   unlinkSync(csv)
   return { took, rooms: found }
 }
@@ -91,7 +105,7 @@ const models = { bare: measuredBuffer('bare'), furnished: measuredBuffer('furnis
 function mine(house, weather, ground, schedule) {
   const base = solved(house, weather, ground, schedule)
   const plain = base.zones.map(z => figures({ sensible: z.sensible.map(w => Math.max(0, -w)), latent: z.latent,
-    relative: z.air.map(() => 0), air: z.air }))
+    relative: z.air.map(() => 0), ratio: z.air.map(() => 0), air: z.air }))
   return { today: plain, ...Object.fromEntries(Object.entries(models).map(([name, buffers]) =>
     [name, stored(base, house, weather, schedule, buffers).map(figures)])) }
 }
@@ -110,7 +124,7 @@ async function main() {
     return [async () => console.log(JSON.stringify({ ...line, mine: mine(house, weather, ground, schedule) })),
       ...stores.map(kind => async () => console.log(JSON.stringify({ ...line, store: kind,
         ...await reference(`${work}/${climate} ${name} ${schedule} ${kind}`, epw,
-          moistInput(house, weather, ground, schedule, kind), house.rooms) })))]
+          moistInput(house, weather, ground, schedule, kind), house.rooms, schedule === 'evening') })))]
   }))
   const worker = async () => { for (let task = tasks.shift(); task; task = tasks.shift()) await task() }
   await Promise.all(Array.from({ length: Number(wide) }, worker))
