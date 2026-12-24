@@ -1,7 +1,8 @@
 # Indoor moisture beside EnergyPlus 26.2.0
 
 Question: with moisture stored in the air and the faces of a room, how close does the latent load come to EnergyPlus?
-The section below was written before the first run.
+Outcome: only the yearly latent cooling comes close enough, and nothing was built. The next section was written before
+the first run.
 
 ## Set before the first run
 
@@ -59,8 +60,9 @@ No constant is fitted to EnergyPlus.
 
 ## Results
 
-`bash bench/moisture/run.sh 3 <climate...>`, then `node bench/moisture/judge.mjs <log ...>`: 225 runs of EnergyPlus, 105
-rooms a schedule. Run times: `node bench/moisture/time.mjs <weather file>`.
+`bash bench/moisture/run.sh 3 <climate...>` prints the lines and the table of water above. In a built checkout
+`node bench/moisture/judge.mjs <log ...>` holds them against the limits, and `course.mjs` splits the humidity and gives
+the saving. 225 runs of EnergyPlus, 105 rooms a schedule. Run times: `time.mjs <weather file>`.
 
 **The two references.** Cooled all day they agree on the yearly latent cooling to 0.3 % in the humid climates. They
 agree on the humidity because the unit's set point fixes it. Cooled in the evening they do not:
@@ -118,11 +120,13 @@ The range from house A to house B is what differences between real houses do to 
 Cooling in the evening instead of all day takes this much less heat out of the three dwellings in Bangkok: 26 to 27 % by
 `year`, 20 to 21 % with house A, 17 to 20 % with house B, 11 to 26 % by the references.
 
-`src` is that of 0.4.0, and the trial only reads what `year` returns, so the results of `year` keep their bits.
+**The first hour of `bench/hours`.** Its reference is the reported cooling, with the default solution of the air, so it
+has an excess of water too. The 43 % there is against that figure and is not corrected.
 
-**The published first hour.** The comparison of `bench/hours` gives a first hour up to 43 % low. Its reference has the
-same excess of water. With it taken out the worst room is 40 % low and the light rooms in Tampa are 21 to 24 % low
-instead of 26 to 29 %.
+**Nothing was built.** `year` stores no moisture and the library has no function that does. Four of the six limits fail
+with both models: the first hour, the later hours, the hours of relative humidity and the run time. The limit on the
+yearly latent cooling holds, but with evening cooling in the humid climates the references themselves are 20 to 22 %
+apart. The sixth, the same bits, holds because the trial only reads the results.
 
 **Not covered.** The model with combined heat and moisture transfer of EnergyPlus was not run: it needs sorption and
 liquid transport data for every layer, and no public source for them was found. The balance of water closes less well

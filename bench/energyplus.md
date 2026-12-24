@@ -97,9 +97,12 @@ of cooling in every hour.
 | Golden, heavy | −4 to +10 | +4 to +7 | 1.36 to 1.53 | 1.44 to 1.49 | −6 to +6 |
 
 - The evening peak without the first hour is 2 % low to 7 % high. All 24 rooms meet the limit.
-- **The first hour is too low**, by up to 43 % in humid climates. `year` stores no moisture, so it misses what
-  gathers in the air while the unit is off. The sensible part alone is 18 % low to 6 % high, lower with the light
-  shell. That remainder was not traced to a cause. Do not judge a cool-down time by this hour.
+- **The first hour is too low**, by up to 43 % in humid climates, against the figure that EnergyPlus reports. That
+  figure [includes more water than came into the
+  room](https://github.com/aich-live/aich-hvac/blob/main/bench/moisture.md) and is not corrected here. `year` stores
+  no moisture, so it misses what gathers in the air while the unit is off. The sensible part alone is 18 % low to 6 %
+  high, lower with the light shell. That remainder was not traced to a cause. Do not judge a cool-down time by this
+  hour.
 - Yearly cooling of the evening rooms is 15 % low to 15 % high: 1 to 15 % low with the light shell, 1 to 15 % high
   with the heavy one.
 - Without the optional inputs the evening peak is 5 to 21 % high, and 16 % or more in 6 of the 24 rooms.

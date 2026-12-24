@@ -198,8 +198,9 @@ about how fast the room should cool down than about the unit it needs. The peaks
 leave it out, take the peak from the hourly arrays.
 
 [Beside EnergyPlus][beside] the evening peak after the first hour is 2 % low to 7 % high and the first hour itself up
-to 43 % low. `year` stores no moisture, which explains much of that gap in humid climates. The sensible part alone is
-up to 18 % low, for a cause not yet traced.
+to 43 % below the figure that EnergyPlus reports. `year` stores no moisture, which explains much of that gap in humid
+climates. That figure includes [more water than came into the room][moisture], so part of the gap is not that of
+`year`. The sensible part alone is up to 18 % low, for a cause not yet traced.
 
 This continues the example at the top:
 
@@ -215,6 +216,14 @@ if (scheduled.status === 'assessed') {
   console.log(peak(() => true), peak(hour => hour !== start))
 }
 ```
+
+### Latent cooling with a unit that is off for hours
+
+While a unit is off, the air and the faces of a room take up moisture, and the unit removes it after the start. `year`
+leaves that out. With cooling from 18:00 to 6:00 in Bangkok, Singapore and Miami its yearly latent cooling is
+28 to 31 % below the lower of [two moisture models of EnergyPlus][moisture]. With cooling all day it is within 2 %.
+So do not compare cooling in the evening with cooling all day in a humid climate: `year` overstates the saving. In
+Bangkok it gives 26 to 27 % less heat to remove, the two models 11 to 26 %.
 
 ## Reproduction
 
@@ -255,6 +264,7 @@ set points by hour.
 [solar]: https://www.gml.noaa.gov/grad/solcalc/solareqns.PDF
 [loads]: https://handbook.ashrae.org/Handbooks/F21/SI/f21_ch18/f21_ch18_si.aspx
 [beside]: https://github.com/aich-live/aich-hvac/blob/main/bench/energyplus.md
+[moisture]: https://github.com/aich-live/aich-hvac/blob/main/bench/moisture.md
 [perez]: https://doi.org/10.1016/0038-092X(90)90055-H
 [plus]: https://github.com/NatLabRockies/EnergyPlus/releases/tag/v26.2.0
 [adaptive]: https://ashrae.org/technical-resources/standards-and-guidelines/standards-addenda

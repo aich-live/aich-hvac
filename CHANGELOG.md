@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+Documentation and benches only.
+
+- State that yearly latent cooling is too low in humid climates when a unit is off for hours of the day.
+- Compare heating by mechanism and indoor moisture with EnergyPlus.
+
 ## 0.4.0 (2026-12-24)
 
 Results for constant set points are the same bits as in 0.3.0.

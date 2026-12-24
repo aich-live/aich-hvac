@@ -65,20 +65,31 @@ const hoursKept = (limit, list) => m => m === 'today' ? [] : list.flatMap(one =>
   const x = room[`above${limit}`]
   return Math.abs(beyond(x, a, b)) <= Math.max(100, 0.1 * nearer(x, a, b))
 }))
-const within = key => m => rooms(evenings, m, key).map(x => x >= -10 && x <= 15)
-const passes = {
-  'Latent cooling within 10 %, humid climates, houses': m => all.filter(one => humid.includes(one.climate) &&
-    one.schedule !== 'open').map(one => Math.abs(share(house(one.mine[m], 'latent'), house(one.plus[15], 'latent'),
-    house(one.plus.depth, 'latent'))) <= 10),
-  'First hour within −10 to +15 %, rooms': within('first'),
-  'Its latent part alone': within('firstLatent'),
-  'Later hours no farther off than today, rooms': m => rooms(evenings, m, 'later').map((x, i) =>
-    Math.abs(x) <= Math.abs(rooms(evenings, 'today', 'later')[i]) + 0.5),
-  'Later hours within −10 to +15 %': within('later'),
-  ...Object.fromEntries([60, 80].flatMap(limit => ['day', 'evening', 'open'].map(schedule =>
-    [`Hours above ${limit} %, rooms, ${schedule}`, hoursKept(limit, all.filter(one => one.schedule === schedule))])))
+/** Houses or rooms of `list` within each limit, by model. */
+function limits(list) {
+  const cooled = list.filter(one => one.schedule === 'evening')
+  const within = key => m => rooms(cooled, m, key).map(x => x >= -10 && x <= 15)
+  const today = rooms(cooled, 'today', 'later')
+  const latent = one => [15, 'depth'].map(store => house(one.plus[store], 'latent'))
+  return {
+    'Latent cooling within 10 %, humid climates, houses': m => list.filter(one => humid.includes(one.climate) &&
+      one.schedule !== 'open').map(one => Math.abs(share(house(one.mine[m], 'latent'), ...latent(one))) <= 10),
+    'First hour within −10 to +15 %, rooms': within('first'),
+    'Its latent part alone': within('firstLatent'),
+    'Later hours no farther off than today, rooms': m => rooms(cooled, m, 'later').map((x, i) =>
+      Math.abs(x) <= Math.abs(today[i]) + 0.5),
+    ...Object.fromEntries([60, 80].flatMap(limit => ['day', 'evening', 'open'].map(schedule =>
+      [`Hours above ${limit} %, rooms, ${schedule}`, hoursKept(limit, list.filter(one => one.schedule === schedule))])))
+  }
 }
-table(['Limit', ...models], Object.entries(passes).map(([name, test]) => [name, ...models.map(m => {
-  const found = test(m)
-  return found.length ? `${found.filter(Boolean).length} of ${found.length}` : '-'
-})]))
+const verdict = (title, list, names) => table([title, ...models], Object.entries(limits(list))
+  .filter(([name]) => names.test(name)).map(([name, test]) => [name, ...models.map(m => {
+    const found = test(m)
+    return found.length ? `${found.filter(Boolean).length} of ${found.length}` : '-'
+  })]))
+verdict('Limit', all, /./)
+
+/** The same cases with the cooling that EnergyPlus reports, its excess water included. */
+const reported = all.map(one => ({ ...one, plus: Object.fromEntries(Object.entries(one.plus).map(([store, list]) =>
+  [store, list.map(room => ({ ...room, ...room.reported }))])) }))
+verdict('Against the reported cooling', reported, /^Latent cooling|^First|^Its/)

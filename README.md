@@ -192,9 +192,15 @@ inputs, its heating peaks are 28 to 39 % high and its yearly heating is 5 to 61 
 10 %: peaks 0 to 7 % high, yearly energy 3 % low to equal. Without the optional inputs cooling is 16 to 26 %
 high and heating 43 to 153 % high. The ground in that comparison is itself an approximation.
 
-With cooling from 18:00 to 7:00 only, `year` puts the peak after the first hour 2 % low to 7 % high in 24 simple rooms.
-The first hour itself comes out up to 43 % low, partly because `year` stores no moisture. Its sensible part alone is
-up to 18 % low. Set points repeat every day: weekends and holidays cannot differ.
+With cooling from 18:00 to 7:00 only, `year` puts the peak after the first hour 2 % low to 7 % high in 24 simple
+rooms. The first hour itself comes out up to 43 % below the figure that EnergyPlus reports, partly because `year`
+stores no moisture. That figure includes [more water than came into the room][moisture]. Its sensible part alone is up
+to 18 % low. Set points repeat every day: weekends and holidays cannot differ.
+
+With cooling from 18:00 to 6:00 only, the yearly latent cooling is 28 to 31 % low in humid climates (Bangkok,
+Singapore and Miami, beside the lower of [two moisture models of EnergyPlus][moisture]). `year` leaves out the
+moisture that a room takes up while the unit is off. Do not use it there to compare cooling in the evening with
+cooling all day: it overstates the saving.
 
 Use project weather and sourced inputs. Allocate dwelling flows before summing rooms.
 Check local exhaust and national requirements separately.
@@ -225,6 +231,7 @@ The standards belong to their respective owners. The @stdlib numerical dependenc
 [nrel]: https://www.nrel.gov/docs/fy14osti/60675.pdf#page=18
 [ci]: https://github.com/aich-live/aich-hvac/actions/workflows/ci.yml
 [beside]: https://github.com/aich-live/aich-hvac/blob/main/bench/energyplus.md
+[moisture]: https://github.com/aich-live/aich-hvac/blob/main/bench/moisture.md
 [reference]: https://github.com/aich-live/aich-hvac/blob/main/test/reference.test.js
 [design]: https://github.com/aich-live/aich-hvac/blob/main/test/design.test.js
 [entry]: https://github.com/aich-live/aich-hvac/blob/main/test/entry.test.js

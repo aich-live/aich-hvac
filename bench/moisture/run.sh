@@ -16,3 +16,4 @@ curl -fsSL -o "$work/cases/Phoenix.epw" "$files/USA_AZ_Phoenix-Sky.Harbor.Intl.A
 npm ci --ignore-scripts --no-audit --no-fund > /dev/null
 npm run -s build
 for climate in "$@"; do node bench/moisture/run.mjs "$work/plus" "$work/cases" "$climate" "$wide"; done
+node bench/moisture/water.mjs "$work/plus" "$work/cases"
