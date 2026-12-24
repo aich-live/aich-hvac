@@ -161,7 +161,8 @@ export function energyPlusInput(house, soilMonths, off) {
       use_weather_file_daylight_saving_period: 'No', use_weather_file_holidays_and_special_days: 'No' } },
     'OutputControl:Files': { files: { output_csv: 'Yes' } },
     'SurfaceConvectionAlgorithm:Outside': { outside: { algorithm: off.has('outside') ? 'SimpleCombined' : 'DOE-2' } },
-    'SurfaceConvectionAlgorithm:Inside': { inside: { algorithm: 'TARP' } },
+    'SurfaceConvectionAlgorithm:Inside': { inside: { algorithm:
+      [...off].find(name => name.startsWith('inside '))?.slice(7) ?? 'TARP' } },
     'SurfaceProperty:OtherSideCoefficients': { 'below ground': { combined_convective_radiative_film_coefficient: outerFilm,
       constant_temperature_coefficient: 1, external_dry_bulb_temperature_coefficient: 0,
       constant_temperature_schedule_name: 'below ground' } },

@@ -11,13 +11,14 @@
 // partitions  adiabatic faces between rooms
 // leakage     no air change
 // hour end    `year` gets the mean of each hour as EnergyPlus interpolates it
-// 10 cm       `year` stores heat to a depth of 25 cm
+// 25 cm       `year` stores heat to that depth in place of 10 cm
 // air control EnergyPlus holds the operative temperature: no counterpart in `year`
 const both = (...names) => ({ plus: names, mine: names })
 const everything = ['films', 'storage', 'outside', 'sun', 'partitions', 'ground']
 const split = names => ({ plus: names, mine: names.filter(name => name !== 'films') })
 
-export const variants = {
+/** One mechanism at a time, together, and all but one. */
+export const mechanisms = {
   'base': both(),
   'films': split(['films']),
   'storage': both('storage'),
@@ -29,10 +30,18 @@ export const variants = {
   'partitions': both('partitions'),
   'leakage': both('leakage'),
   'hour end': { plus: [], mine: ['hour end'] },
-  '10 cm': { plus: [], mine: ['10 cm'] },
+  '25 cm': { plus: [], mine: ['25 cm'] },
   'air control': { plus: ['air control'], mine: [] },
   ...Object.fromEntries(everything.slice(1).map((_, i) =>
     [`ladder ${everything.slice(0, i + 2).join(' ')}`, split(everything.slice(0, i + 2))])),
   ...Object.fromEntries(everything.map(name =>
     [`all but ${name}`, split(everything.filter(one => one !== name))]))
+}
+
+/** Choices that both programs leave to their user: inside convection of EnergyPlus and depths of `year`. */
+export const choices = {
+  'base': both(),
+  ...Object.fromEntries(['Simple', 'CeilingDiffuser', 'AdaptiveConvectionAlgorithm', 'ASTMC1340'].map(name =>
+    [`inside ${name}`, { plus: [`inside ${name}`], mine: [] }])),
+  ...Object.fromEntries([15, 20, 30, 50].map(depth => [`${depth} cm`, { plus: [], mine: [`${depth} cm`] }]))
 }

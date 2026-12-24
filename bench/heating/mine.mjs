@@ -64,7 +64,7 @@ const meanOverHour = hours => hours.map((h, i) => ({ ...h, dry: (h.dry + hours.a
 export function yearInput(house, weather, ground, off) {
   const { site, latitude, longitude, utcOffset } = weather
   const hours = off.has('hour end') ? meanOverHour(weather.hours) : weather.hours
-  const reach = off.has('10 cm') ? 0.25 : 0.1
+  const reach = parseFloat([...off].find(name => name.endsWith(' cm')) ?? '10') / 100
   const zones = house.rooms.map(room => {
     const own = faces(house, room, reach)
     const glass = off.has('glass') ? 0 : room.walls.reduce((sum, w) => sum + w.glass, 0)

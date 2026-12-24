@@ -1,5 +1,5 @@
 // Runs one climate: every dwelling, use and variant in both programs. Prints one JSON line for each pair.
-// Usage: run.mjs <EnergyPlus folder> <work folder> <climate> [programs at a time]
+// Usage: run.mjs <EnergyPlus folder> <work folder> <climate> [programs at a time] [mechanisms or choices]
 import { execFile } from 'node:child_process'
 import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { promisify } from 'node:util'
@@ -9,10 +9,12 @@ import { dwelling, dwellingNames, useNames } from './dwellings.mjs'
 import { yearInput } from './mine.mjs'
 import { energyPlusInput, outputs } from './plus.mjs'
 import { trial, trialNames } from './trial.mjs'
-import { variants } from './variants.mjs'
+import * as studies from './variants.mjs'
 import { changed, fetchMadrid, released, soilMonths } from './weather.mjs'
 
-const [home, work, climate, wide = '2'] = process.argv.slice(2)
+const [home, work, climate, wide = '2', study = 'mechanisms'] = process.argv.slice(2)
+const variants = studies[study]
+const depths = study === 'mechanisms' ? [[], ['25 cm']] : [['15 cm']]
 const run = promisify(execFile)
 
 function figures(heating, cooling) {
@@ -90,7 +92,7 @@ async function main() {
     const { print } = jobsOf(source, ground, name, use)
     return [...Object.entries(variants).map(([variant, { plus, mine }]) =>
       () => print(variant, new Set(plus), year, new Set(mine))),
-    ...trialNames.flatMap(one => [[], ['10 cm']].map(extra => async () =>
+    ...trialNames.flatMap(one => depths.map(extra => async () =>
       print([one, ...extra].join(' '), new Set(), await trial(one), new Set(extra))))]
   }))
   const worker = async () => {

@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Compare heating with EnergyPlus 26.2.0 on Linux x86_64 with glibc 2.39 or later, one mechanism at a time.
-# Run from the root of a checkout. Usage: run.sh <programs at a time> <climate> [climate ...]
+# Run from the root of a checkout. Usage: run.sh <programs at a time> <mechanisms or choices> <climate> [climate ...]
 set -euo pipefail
 wide=$1
-shift
+study=$2
+shift 2
 work=$(mktemp -d)
 if ! command -v node > /dev/null; then
   curl -fsSL -o "$work/node.tar.xz" https://nodejs.org/dist/v22.20.0/node-v22.20.0-linux-x64.tar.xz
@@ -20,4 +21,4 @@ mkdir "$work/plus"
 tar xzf "$work/plus.tar.gz" -C "$work/plus" --strip-components=1
 npm ci --ignore-scripts --no-audit --no-fund > /dev/null
 npm run -s build
-for climate in "$@"; do node bench/heating/run.mjs "$work/plus" "$work/cases" "$climate" "$wide"; done
+for climate in "$@"; do node bench/heating/run.mjs "$work/plus" "$work/cases" "$climate" "$wide" "$study"; done
