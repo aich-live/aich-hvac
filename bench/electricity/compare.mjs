@@ -32,8 +32,8 @@ for (const [name, unit] of Object.entries(units)) {
   }
 }
 
-console.log('\n| Weather | Room | Unit | | Heat, kWh | Largest W | kWh by rated COP | by four points | by all points | hours cycling % |')
-console.log('| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |')
+console.log('\n| Weather | Room | Unit | | Heat, kWh | Largest W | kWh by rated COP | by SEER or HSPF | by four points | by all points | hours cycling % |')
+console.log('| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |')
 for (const file of process.argv.slice(2)) {
   const weather = readWeather(file)
   const place = file.split('/').at(-1).split('.')[0]
@@ -46,7 +46,7 @@ for (const file of process.argv.slice(2)) {
       const total = loads.reduce((sum, w) => sum + w, 0) / 1000
       if (total < 50) continue
       for (const [model, unit] of Object.entries(units)) {
-        const { points, declared, rated, least, cd } = unit[kind]
+        const { points, declared, rated, seasonal, least, cd } = unit[kind]
         const room = kind === 'cooling' ? cool : heat
         const all = points.map(point)
         const run = chosen => {
@@ -55,7 +55,7 @@ for (const file of process.argv.slice(2)) {
         }
         const on = loads.filter(w => w > 0)
         console.log(`| ${place} | ${name} | ${model} | ${kind} | ${total.toFixed(0)} | ${Math.max(...loads).toFixed(0)} | ` +
-          `${(total / rated[2]).toFixed(0)} | ${run(declared.map(i => all[i])).toFixed(0)} | ${run(all).toFixed(0)} | ` +
+          `${(total / rated[2]).toFixed(0)} | ${(total * 1000 / watts(1000) / seasonal).toFixed(0)} | ${run(declared.map(i => all[i])).toFixed(0)} | ${run(all).toFixed(0)} | ` +
           `${(100 * on.filter(w => w < watts(least)).length / on.length).toFixed(0)} |`)
       }
     }
