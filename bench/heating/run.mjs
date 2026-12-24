@@ -40,12 +40,12 @@ async function reference(folder, epw, input, rooms) {
   const [head, ...rows] = readFileSync(csv, 'utf8').trim().split(/\r?\n/).map(line => line.split(','))
   if (rows.length !== 8760) throw new Error(`${folder} has ${rows.length} hours`)
   const names = head.map(name => name.trim().replace(/ \[.*$/, '').toUpperCase())
-  const series = output => rooms.map(({ name }) => {
-    const at = names.indexOf(`${name} unit:${output}`.toUpperCase())
+  const series = (output, owner = ' unit') => rooms.map(({ name }) => {
+    const at = names.indexOf(`${name}${owner}:${output}`.toUpperCase())
     if (at < 0) throw new Error(`no column for ${name}: ${output}`)
     return rows.map(row => Number(row[at]))
   })
-  const found = figures(series(outputs.heating), series(outputs.cooling), series(outputs.operative))
+  const found = figures(series(outputs.heating), series(outputs.cooling), series(outputs.operative, ''))
   unlinkSync(csv)
   return found
 }
