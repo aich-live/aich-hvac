@@ -5,23 +5,27 @@ Three synthetic dwellings of 60, 174 and 294 m² with the optional inputs of `ye
 inside and DOE-2 outside convection. `full` gains are 70 W a person and 10 W/m²; `household` about 4000 kWh a year.
 
 `year` is 5.4 % (5187 of 96434 kWh) above EnergyPlus with household gains and 9.7 % (2662 of 27450 kWh) with full
-gains. The heating peaks are 12 and 23 % above. The table gives how much of that goes when a mechanism is left out of
-both programs, or changed in the one named. Shares do not add up. A negative share means the gap grows.
+gains. The heating peaks are 12 and 23 % above. In the first table one
+program changes and the need stays. In the second the need changes too: read the gap as % of the new need. Shares do
+not add up.
 
-| Mechanism | Household kWh | % of gap | Full kWh | % | Peak household W | % |
+| Changed in one program only | Household: gap goes by, kWh | % of gap | Full: kWh | % | Peak household: W | % |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Inside films: E+ held at the constant 2.5 W/m²K of `year` | +4,037 | 78 | +1,796 | 67 | +2,684 | 34 |
+| Inside films: EnergyPlus held at the constant 2.5 W/m²K of `year` | +4,037 | 78 | +1,796 | 67 | +2,684 | 34 |
 | Internal mass: `year` stores to 25 cm, not 10 | +2,072 | 40 | +1,409 | 53 | +4,843 | 62 |
-| Internal mass: none in either | −4,489 | −87 | −2,474 | −93 | +5,507 | 71 |
-| Longwave to the sky | +920 | 18 | +564 | 21 | +120 | 2 |
-| Ground | +823 | 16 | +594 | 22 | +71 | 1 |
-| Infiltration | +490 | 9 | +1,247 | 47 | +385 | 5 |
-| Partition coupling | −126 | −2 | −163 | −6 | −74 | −1 |
-| Window (wall in its place) | −159 | −3 | −161 | −6 | +1,349 | 17 |
-| Wind and sun on the outside | −1,442 | −28 | −473 | −18 | +176 | 2 |
-| Sunlight | −3,840 | −74 | −2,278 | −86 | +2,879 | 37 |
-| Hour-end sampling | +17 | 0 | +1 | 0 | +396 | 5 |
-| Set point: E+ holds operative, `year` air | +7,049 | 136 | +3,145 | 118 | +9,490 | 122 |
+| Hour-end sampling of the weather | +17 | 0 | +1 | 0 | +396 | 5 |
+| Set point: EnergyPlus holds operative, `year` air | +7,049 | 136 | +3,145 | 118 | +9,490 | 122 |
+
+| Left out of both programs | Gap goes by, household / full, kWh | Gap left, % of need, household (5.4) | full (9.7) | peak, household (12.2) |
+| --- | ---: | ---: | ---: | ---: |
+| Longwave to the sky | +920 / +564 | 5.0 | 9.0 | 12.7 |
+| Ground | +823 / +594 | 5.2 | 9.4 | 12.4 |
+| Infiltration | +490 / +1,247 | 11.6 | 45.3 | 22.5 |
+| Partition coupling | −126 / −163 | 5.4 | 9.8 | 12.4 |
+| Window (wall in its place) | −159 / −161 | 4.2 | 8.4 | 10.6 |
+| Wind and sun on the outside | −1,442 / −473 | 7.0 | 11.5 | 12.0 |
+| Sunlight | −3,840 / −2,278 | 4.8 | 7.8 | 6.6 |
+| Internal mass | −4,489 / −2,474 | 6.5 | 9.2 | 2.6 |
 
 EnergyPlus with its other models of inside convection, against its default. Sum over 18 cases.
 
@@ -56,3 +60,13 @@ windows open above 24 °C.
 | Fujitsu heating | +4 %, 16 % | −1 %, 48 % | 10 % |
 | Mitsubishi cooling | +4 %, 29 % | +11 %, 32 % | 18 % |
 | Mitsubishi heating | −6 %, 19 % | −34 %, 42 % | 17 % |
+
+Electricity over a year in kWh, sensible heat of one living room. Sum of the cases above 300 kWh of heat, in brackets
+the difference from the fit to all lab points.
+
+| Unit, mode | Fit to all points | Rated COP | Maker's SEER or HSPF | Four points |
+| --- | ---: | ---: | ---: | ---: |
+| Fujitsu cooling | 1,956 | 4,354 (+123 %) | 2,520 (+29 %) | 2,001 (+2 %) |
+| Mitsubishi cooling | 2,605 | 4,884 (+87 %) | 2,739 (+5 %) | 1,979 (−24 %) |
+| Fujitsu heating | 4,283 | 4,403 (+3 %) | 4,882 (+14 %) | 3,640 (−15 %) |
+| Mitsubishi heating | 6,226 | 4,088 (−34 %) | 5,527 (−11 %) | 6,477 (+4 %) |
