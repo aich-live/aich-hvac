@@ -200,7 +200,7 @@ to 18 % low. Set points repeat every day: weekends and holidays cannot differ.
 With cooling from 18:00 to 6:00 only, the yearly latent cooling is 28 to 31 % low in humid climates (Bangkok,
 Singapore and Miami, beside the lower of [two moisture models of EnergyPlus][moisture]). `year` leaves out the
 moisture that a room takes up while the unit is off. Do not use it there to compare cooling in the evening with
-cooling all day: it overstates the saving.
+cooling all day: it can overstate the saving.
 
 Use project weather and sourced inputs. Allocate dwelling flows before summing rooms.
 Check local exhaust and national requirements separately.

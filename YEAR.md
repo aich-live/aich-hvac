@@ -222,7 +222,7 @@ if (scheduled.status === 'assessed') {
 While a unit is off, the air and the faces of a room take up moisture, and the unit removes it after the start. `year`
 leaves that out. With cooling from 18:00 to 6:00 in Bangkok, Singapore and Miami its yearly latent cooling is
 28 to 31 % below the lower of [two moisture models of EnergyPlus][moisture]. With cooling all day it is within 2 %.
-So do not compare cooling in the evening with cooling all day in a humid climate: `year` overstates the saving. In
+So do not compare cooling in the evening with cooling all day in a humid climate: `year` can overstate the saving. In
 Bangkok it gives 26 to 27 % less heat to remove, the two models 11 to 26 %.
 
 ## Reproduction

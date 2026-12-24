@@ -106,11 +106,11 @@ against 27,451 from EnergyPlus.
 - *First hour.* In Phoenix the latent part is 29 to 54 % low with either store. The sensible part is `year`'s own.
 - *Later hours.* The faces go on giving off water after 19:00: with house B the peak is 10 to 16 % above the references
   in the heavy dwellings of Bangkok, where `year` is 0 to 4 % above.
-- *Hours above 60 %, evening cooling.* `year` is 1 to 2.5 °C cooler than EnergyPlus before the unit starts. In the first
+- *Hours above 60 %, evening cooling.* `year` is 0.6 to 2.5 °C cooler than EnergyPlus before the unit starts. In the first
   room of the timber dwellings that alone adds 8 to 10 points of relative humidity between 6:00 and 18:00; the moisture
   differs by 2 points or less.
 - *Hours above 80 %, not cooled.* All misses are in Bangkok and Singapore. The count is sensitive. In the dampest hour
-  of the average day the first room of each dwelling is 1.9 points below to 0.4 points above the penetration depth
+  of the average day the first room of each dwelling is 2.0 points below to 0.3 points above the penetration depth
   (house B). In the timber dwelling of Bangkok that makes 108 hours of 368. Both temperature and moisture contribute.
   Without a store in either program that room has 171 hours of 375.
 
