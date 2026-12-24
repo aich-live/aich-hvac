@@ -4,7 +4,7 @@ import { cpSync, readFileSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
 function replace(text, from, to) {
-  if (text.split(from).length !== 2) throw new Error(`the engine no longer has: ${from}`)
+  if (text.split(from).length !== 2 && !(from instanceof RegExp && from.test(text))) throw new Error(`the engine no longer has: ${from}`)
   return text.replace(from, to)
 }
 
@@ -13,9 +13,11 @@ function replace(text, from, to) {
 function films(model) {
   const circuit = `
 function convection(s) {
-    const surface = s.last ?? s.air;
-    const apart = Math.abs(surface - s.air) * (s.film + 6.6) / 6.6;
-    s.film = Math.min(6, Math.max(0.5, 1.31 * Math.cbrt(apart)));
+    if (!s.held) {
+        const surface = s.last ?? s.air;
+        const apart = Math.abs(surface - s.air) * (s.film + 6.6) / 6.6;
+        s.film = Math.min(6, Math.max(0.5, 1.31 * Math.cbrt(apart)));
+    }
     s.inside = s.film * (s.film + 6.6) / 6.6 * s.z.totalArea;
     s.ms = (s.film + 6.6) * s.z.massArea;
     const op = s.opaque.ua[s.hour];
@@ -35,6 +37,26 @@ function prepare(s, sky, i) {
     .replace(/if \(i === 0 \|\| s\.varies\)(?=\s*conductances)/, '')
 }
 
+/** After `films`: the film follows the temperature difference of its own hour, by up to 40 damped rounds an hour. */
+function within(model) {
+  return replace(model, /^ {8}solve\(states\);$/m, `        solve(states);
+        for (let round = 0; round < 40 && i > 0; round++) {
+            let moved = 0;
+            for (const s of states) {
+                const before = s.film;
+                s.last = s.behind > 0 ? surfaceOf(s, throughCores(s)) : s.surfaceBase + s.inside * s.air / s.sd;
+                prepare(s, sky, i);
+                s.film = (s.film + before) / 2;
+                moved = Math.max(moved, Math.abs(s.film - before));
+                s.held = true;
+                prepare(s, sky, i);
+                s.held = false;
+            }
+            solve(states);
+            if (moved < 0.005) break;
+        }`)
+}
+
 /** A second store behind the first, `z.deep` = { capacity in J/K, ua in W/K } between the two. Its mean over the hour
  * follows from that of the first, so it adds one conductance to the temperature at which it began the hour. */
 function deep(model) {
@@ -52,7 +74,7 @@ function deep(model) {
     's.core = 2 * (s.core + s.share * (mean - s.core)) - s.core;\n    s.mass = 2 * mean - s.mass;')
 }
 
-const parts = { deep, films }
+const parts = { deep, films, within }
 
 /** The engine with the changes that a name lists, such as "trial deep films". */
 export async function trial(name) {
