@@ -4,10 +4,13 @@
 Three synthetic dwellings of 60, 174 and 294 m² with the optional inputs of `year`, 20 and 24 °C. EnergyPlus uses TARP
 inside and DOE-2 outside convection. `full` gains are 70 W a person and 10 W/m²; `household` about 4000 kWh a year.
 
+The dwellings are synthetic: rectangular rooms, one build-up per dwelling, one share of glass per facade, no shading
+and one rate of air change. The figures therefore leave open how far `year` is from EnergyPlus in a real house, and both
+are models: nothing here was measured in a building.
+
 `year` is 5.4 % (5187 of 96434 kWh) above EnergyPlus with household gains and 9.7 % (2662 of 27450 kWh) with full
-gains. The heating peaks are 12 and 23 % above. In the first table one
-program changes and the need stays. In the second the need changes too: read the gap as % of the new need. Shares do
-not add up.
+gains. The heating peaks are 12 and 23 % above. In the first table one program changes and the need stays. In the
+second the need changes too: read the gap as % of the new need. Shares do not add up.
 
 | Changed in one program only | Household: gap goes by, kWh | % of gap | Full: kWh | % | Peak household: W | % |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
