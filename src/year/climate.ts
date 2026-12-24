@@ -6,7 +6,7 @@ import { solarHour, sun, type Plane } from '../solar.js'
 import { range } from '../range.js'
 import { hours, monthDays, reading, type YearInput } from './input.js'
 import { brightening, skyShare } from './sky.js'
-import { forced, outsideFace, skyTemperatures, type Outside } from './outside.js'
+import { forced, outsideFace, skyTemperatures, type Forcing, type Outside } from './outside.js'
 
 function history(input: YearInput) {
   const means = new Float64Array(365)
@@ -25,13 +25,10 @@ function history(input: YearInput) {
 
 /** Outside films and temperatures. The wind and sky terms are shared by every path that needs them. */
 function faces(weather: YearInput['weather'], pressure: number) {
-  let sky: Float64Array | undefined
-  const winds = new Map<number, ReturnType<typeof forced>>()
+  let forcing: Forcing | undefined
   return (plane: Plane, outside: Outside, absorbed: (hour: number) => number) => {
-    sky ??= skyTemperatures(weather, pressure)
-    const wind = winds.get(outside.wind) ?? forced(weather, outside.wind)
-    winds.set(outside.wind, wind)
-    return outsideFace(plane, outside, weather, { sky, ...wind }, absorbed)
+    forcing ??= { sky: skyTemperatures(weather, pressure), ...forced(weather) }
+    return outsideFace(plane, outside, weather, forcing, absorbed)
   }
 }
 

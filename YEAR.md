@@ -232,7 +232,7 @@ and the pinned [Denver weather][weather]. It checks legacy design and solar JSON
 9f21b0a, runs the package gate and site build and measures 19 warm eight-zone runs after six
 warmups. Compare the printed result digest between CPU architectures with matching Node versions.
 The median target is below 50 ms on a single JS thread. With all optional inputs in every zone the same eight zones
-take 186 ms against 29 ms without them on a Xeon 8255C.
+take 288 ms against 32 ms without them on a Xeon E5-2630 v4.
 
 The script reports each historical [reference range][results] for annual heating and cooling
 and hourly peaks. A miss exits nonzero, except in the runs of 640, 650, 940 and 950

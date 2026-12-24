@@ -7,6 +7,7 @@ import { air } from '../air.js'
 import type { Plane } from '../solar.js'
 import { range } from '../range.js'
 import { hours, positive, reading, type WeatherHour } from './input.js'
+import { cubeRoot } from './root.js'
 
 /** What an outside face meets. See YEAR.md for the values. */
 export interface Outside {
@@ -15,7 +16,8 @@ export interface Outside {
   wind: number
   sky: number
 }
-interface Forcing {
+/** What the weather brings to every face. */
+export interface Forcing {
   sky: Float64Array
   windward: Float64Array
   leeward: Float64Array
@@ -44,28 +46,29 @@ export function skyTemperatures(weather: readonly WeatherHour[], pressure: numbe
   return Float64Array.from(weather, (w, i) => Math.sqrt(Math.sqrt(longwave(w, i, pressure) / boltzmann)) - kelvin)
 }
 
-/** Forced convection on very smooth surfaces, MoWiTT windward and leeward. */
-export function forced(weather: readonly WeatherHour[], factor: number) {
-  range(factor, 'outside wind')
+const windward = 0.89
+const leeward = 0.617
+/** Forced convection on very smooth surfaces in the wind of the weather, MoWiTT windward and leeward. */
+export function forced(weather: readonly WeatherHour[]) {
   return {
-    windward: Float64Array.from(weather, w => 3.26 * pow(factor * w.wind, 0.89)),
-    leeward: Float64Array.from(weather, w => 3.55 * pow(factor * w.wind, 0.617))
+    windward: Float64Array.from(weather, w => 3.26 * pow(w.wind, windward)),
+    leeward: Float64Array.from(weather, w => 3.55 * pow(w.wind, leeward))
   }
 }
 
 /** Natural convection for a surface `warmer` K above the air, by its tilt. */
 function natural(warmer: number, tilt: number) {
-  const strength = pow(Math.abs(warmer), 1 / 3)
+  const strength = cubeRoot(Math.abs(warmer))
   if (Math.abs(tilt) < 1e-9) return 1.31 * strength
   return warmer * tilt > 0 ? 9.482 * strength / (7.283 - Math.abs(tilt))
     : 1.81 * strength / (1.382 + Math.abs(tilt))
 }
 
-function blown(w: WeatherHour, hour: number, plane: Plane, tilt: number, windward: number, leeward: number) {
-  if (Math.abs(tilt) > 1 - 1e-9) return windward
-  if (w.windFrom === undefined) return (windward + leeward) / 2
+function blown(w: WeatherHour, hour: number, plane: Plane, tilt: number, to: number, away: number) {
+  if (Math.abs(tilt) > 1 - 1e-9) return to
+  if (w.windFrom === undefined) return (to + away) / 2
   const facing = cos((reading(w.windFrom, 'windFrom', hour, 0, 360) - plane.azimuth) * rad)
-  return facing < -1e-9 ? leeward : windward
+  return facing < -1e-9 ? away : to
 }
 
 /**
@@ -74,6 +77,9 @@ function blown(w: WeatherHour, hour: number, plane: Plane, tilt: number, windwar
  */
 export function outsideFace(plane: Plane, face: Outside, weather: readonly WeatherHour[], forcing: Forcing,
   absorbed: (hour: number) => number) {
+  const wind = range(face.wind, 'outside wind')
+  // (factor × wind)ᵃ = factorᵃ × windᵃ, so the powers of the weather's wind serve every face.
+  const [to, away] = [pow(wind, windward), pow(wind, leeward)]
   const tilt = cos(plane.tilt * rad)
   const half = (1 + tilt) / 2
   const seen = half * Math.sqrt(half) * range(face.sky, 'outside sky', 0, 1)
@@ -84,7 +90,7 @@ export function outsideFace(plane: Plane, face: Outside, weather: readonly Weath
   let above = 0
   for (let i = 0; i < hours; i++) {
     const w = weather[i]!
-    const wind = blown(w, i, plane, tilt, forcing.windward[i]!, forcing.leeward[i]!)
+    const stirred = blown(w, i, plane, tilt, to * forcing.windward[i]!, away * forcing.leeward[i]!)
     const air = w.dry + kelvin
     const sky = forcing.sky[i]! + kelvin
     const heat = absorbed(i)
@@ -95,7 +101,7 @@ export function outsideFace(plane: Plane, face: Outside, weather: readonly Weath
       const t = air + above
       const toSky = radiant * seen * (t * t + sky * sky) * (t + sky)
       const toAir = radiant * (1 - seen) * (t * t + air * air) * (t + air)
-      h = still + roughness * (Math.sqrt(still * still + wind * wind) - still) + toSky + toAir
+      h = still + roughness * (Math.sqrt(still * still + stirred * stirred) - still) + toSky + toAir
       const next = h > 0 ? (heat + toSky * (sky - air)) / h : 0
       const change = Math.abs(next - above)
       above = next

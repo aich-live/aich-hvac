@@ -1,5 +1,5 @@
-// Results of 0.2.0 for inputs without any optional field and of 0.3.0 with all of them, as digests of every
-// number they returned.
+// Results of 0.2.0 for inputs without any optional field, and of this version with all of them, as digests of
+// every number they returned.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
@@ -36,7 +36,7 @@ test('tilted faces under a sun that is off their axes keep every bit of 0.2.0', 
   assert.equal(digest(input), 'a8270b504c33fa441c80714bf5cad3a894b8ece8753cf549dc7bfcb31428a21d')
 })
 
-test('constant set points with every optional input keep every bit of 0.3.0', () => {
+test('constant set points with every optional input have the same bits on every processor', () => {
   const input = building(3)
   const outside = { roughness: 1.67, emittance: 0.9, wind: 0.8, sky: 1 }
   const incidence = [1, 1, 0.99, 0.98, 0.97, 0.94, 0.85, 0.66, 0.37, 0]
@@ -49,7 +49,7 @@ test('constant set points with every optional input keep every bit of 0.3.0', ()
     z.envelope.push({ kind: 'ground', area: 30, u: 0.3, temperature: 22 })
     z.windows = { above: 24, dryKgPerS: 0.1 }
   }
-  assert.equal(digest(input), '7c754aaa8f07c6e7b60a1f338ba6986cacf2e144fa113a8fa9faa509e19fe3a3')
+  assert.equal(digest(input), '64d03646c647c099cb84c15c4a04bb53451fe46c2dd20998bc0c34cfe447fe89')
 })
 
 test('the sun and its light on tilted planes keep every bit of 0.2.0', () => {

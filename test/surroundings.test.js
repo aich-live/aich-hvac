@@ -143,8 +143,8 @@ test('faces of every tilt take the temperature at which natural convection, wind
     for (const wind of [0, 3]) {
       for (const [heat, sky] of [[0, 1], [0, 0.5], [400, 1]]) {
         const weather = new Array(8760).fill({ dry: 10, rh: 0.5, wind, dni: 0, dhi: 0, longwave: 200, windFrom: 0 })
-        const { outside } = outsideFace({ area: 1, azimuth: 0, tilt }, { ...face, sky }, weather,
-          { sky: skyTemperatures(weather, 101325), ...forced(weather, 1) }, () => heat)
+        const { outside } = outsideFace({ area: 1, azimuth: 0, tilt }, { ...face, wind: 1, sky }, weather,
+          { sky: skyTemperatures(weather, 101325), ...forced(weather) }, () => heat)
         near(outside.at(-1) - 10, balanced(tilt, { wind, longwave: 200, heat, sky }), 0.02)
       }
     }
