@@ -21,6 +21,12 @@ household's people: 3.42, 5.46, 7.19, 8.85 and 10.36 kg a day for 1 to 5 (NREL/J
 
 The reference of a figure is the range between the two. A difference is counted from its nearer end.
 
+*Changed after the first Bangkok runs, before any other climate:* EnergyPlus solves the air by `AnalyticalSolution`, not
+by its default backward difference of third order. When a unit starts, the default takes out more water than the room
+holds. Evening cooling of one room with 15 times the capacity removed 3953 kWh a year in 10-minute steps and 3717 kWh
+in 2-minute steps, against 2951 kWh for cooling all day, which must be the most. The analytical solution gives 3078 and
+3086 kWh. No limit was changed.
+
 **Models tried**, at most two:
 
 1. One buffer for the whole house, as measured in furnished house B of NREL/JA-5500-65149, table 2: 504 m² for 195 m²

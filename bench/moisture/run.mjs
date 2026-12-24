@@ -27,10 +27,13 @@ function figures({ sensible, latent, relative, air }) {
   const most = (list, counts) => round(list.reduce((top, w, i) => counts(i % 24) ? Math.max(top, w) : top, 0), 0)
   const above = limit => relative.reduce((count, x) => count + (x > limit ? 1 : 0), 0)
   const later = hour => runs.evening(hour) && hour !== 18
+  const byHour = list => Array.from({ length: 24 }, (_, h) =>
+    round(sum(list.filter((_, i) => i % 24 === h)) / 365, 3))
   return { sensible: round(sum(sensible) / 1000), latent: round(sum(latent) / 1000), peak: most(total, () => true),
     latentPeak: most(latent, () => true), first: most(total, h => h === 18), firstLatent: most(latent, h => h === 18),
     later: most(total, later), above60: above(0.6), above80: above(0.8),
-    meanHumidity: round(sum(relative) / relative.length, 4), meanAir: round(sum(air) / air.length, 2) }
+    meanHumidity: round(sum(relative) / relative.length, 4), meanAir: round(sum(air) / air.length, 2),
+    day: { air: byHour(air), relative: byHour(relative), latent: byHour(latent) } }
 }
 
 async function reference(folder, epw, input, rooms) {
@@ -38,7 +41,7 @@ async function reference(folder, epw, input, rooms) {
   writeFileSync(`${folder}/in.epJSON`, JSON.stringify(input))
   const from = performance.now()
   await run(`${home}/energyplus`, ['-w', epw, '-d', `${folder}/out`, `${folder}/in.epJSON`], { maxBuffer: 1e9 })
-    .catch(error => { throw new Error(readFileSync(`${folder}/out/eplusout.err`, 'utf8').slice(0, 3000), { cause: error }) })
+    .catch(cause => { throw new Error(readFileSync(`${folder}/out/eplusout.err`, 'utf8').slice(0, 3000), { cause }) })
   const took = round((performance.now() - from) / 1000)
   const csv = `${folder}/out/eplusout.csv`
   const [head, ...rows] = readFileSync(csv, 'utf8').trim().split(/\r?\n/).map(line => line.split(','))
@@ -82,7 +85,8 @@ function stored({ input, zones }, house, weather, schedule, buffers) {
   })
 }
 
-const models = { bare: measuredBuffer('bare'), furnished: measuredBuffer('furnished'), faces: buffersOf, 'air only': () => [] }
+const models = { bare: measuredBuffer('bare'), furnished: measuredBuffer('furnished'), faces: buffersOf,
+  'air only': () => [] }
 
 function mine(house, weather, ground, schedule) {
   const base = solved(house, weather, ground, schedule)

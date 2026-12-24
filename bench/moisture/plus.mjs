@@ -71,6 +71,7 @@ export function moistInput(house, weather, ground, schedule, kind) {
     dehumidifying_setpoint_schedule_name: 'dry above' }]))
   input['Output:Variable'] = Object.fromEntries(Object.entries({ ...outputs, ...states }).map(([key, name]) =>
     [key, { key_value: '*', variable_name: name, reporting_frequency: 'Hourly' }]))
+  input.ZoneAirHeatBalanceAlgorithm = { all: { algorithm: 'AnalyticalSolution' } }
   store(input, house, weather.site.pressure, kind)
   return input
 }
