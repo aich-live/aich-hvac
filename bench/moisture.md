@@ -94,9 +94,10 @@ against 27,451 from EnergyPlus.
 - *First hour.* In Phoenix the latent part is 29 to 54 % low with either store. The sensible part is `year`'s own.
 - *Later hours.* The faces go on giving off water after 19:00: with house B the peak is 10 to 16 % above the references
   in the heavy dwellings of Bangkok, where `year` is 0 to 4 % above.
-- *Hours above 80 %, not cooled.* All misses are in Bangkok and Singapore. The humidity ratio by the hour of the day
-  is within 1.3 g/kg of the penetration depth, but the air is up to 1.6 °C off. A change of 1 °C moves the relative
-  humidity by about 5 points at 80 %.
+- *Hours above 80 %, not cooled.* All misses are in Bangkok and Singapore. The count is sensitive: in the dampest hour of
+  the average day the first room of each dwelling is 1.9 points below to 0.4 points above the penetration depth (house
+  B), and in the timber dwelling of Bangkok that makes 108 hours of 368. Both temperature and moisture contribute. Without
+  a store in either program that room has 171 hours of 375.
 
 Cooling in the evening instead of all day takes this much less heat out of the three dwellings in Bangkok: 26 to 27 % by
 `year`, 20 to 21 % with house A, 17 to 20 % with house B, 11 to 26 % by the references.
