@@ -10,7 +10,7 @@ import { yearInput } from './mine.mjs'
 import { energyPlusInput, outputs } from './plus.mjs'
 import { trial } from './trial.mjs'
 import * as studies from './variants.mjs'
-import { changed, fetchMadrid, released, soilMonths } from './weather.mjs'
+import { changed, fetchCell, released, soilMonths } from './weather.mjs'
 
 const [home, work, climate, wide = '2', study = 'mechanisms'] = process.argv.slice(2)
 const variants = studies[study]
@@ -93,7 +93,7 @@ function jobsOf(source, ground, name, use) {
 async function main() {
   mkdirSync(work, { recursive: true })
   const source = climate === 'Madrid' ? `${work}/madrid-source.epw` : `${home}/WeatherData/${released[climate]}.epw`
-  if (climate === 'Madrid') await fetchMadrid(source)
+  if (climate === 'Madrid') await fetchCell('Madrid', source)
   const ground = soilMonths(readWeather(source).hours)
   const tasks = dwellingNames.flatMap(name => useNames.flatMap(use => {
     const { print } = jobsOf(source, ground, name, use)

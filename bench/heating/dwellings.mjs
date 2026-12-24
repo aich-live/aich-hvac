@@ -113,6 +113,6 @@ export function dwelling(name, use) {
   for (const room of rooms) room.sensible = uses[use](room, { area, bedrooms })
   const [across, along] = [bounds[2] - bounds[0], bounds[3] - bounds[1]]
   const layers = shells[shell]
-  return { name, layers, rooms, partitions: neighbours(rooms), area,
+  return { name, layers, rooms, partitions: neighbours(rooms), area, people: 0.59 * bedrooms + 0.87,
     soil: soilResistance(across * along, 2 * (across + along), 1 / 8.29 + resistance(layers.floor) + 1 / outerFilm) }
 }

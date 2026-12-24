@@ -1,4 +1,4 @@
-// Weather years of the study: files of the EnergyPlus release, and Madrid 2025 from NASA POWER, written as EPW so
+// Weather years of the study: files of the EnergyPlus release, and cells of NASA POWER for 2025, written as EPW so
 // that both programs read the same file. "These data were obtained from the NASA Langley Research Center (LaRC)
 // POWER Project funded through the NASA Earth Science/Applied Science Program."
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -7,13 +7,14 @@ export const released = { Chicago: 'USA_IL_Chicago-OHare.Intl.AP.725300_TMY3',
   Golden: 'USA_CO_Golden-NREL.724666_TMY3', Tampa: 'USA_FL_Tampa.Intl.AP.722110_TMY3',
   SanFrancisco: 'USA_CA_San.Francisco.Intl.AP.724940_TMY3' }
 
-const madrid = { latitude: 40.25, longitude: -3.75, year: 2025 }
+const cells = { Madrid: [40.25, -3.75], Bangkok: [13.75, 100.5], Singapore: [1.35, 103.8], London: [51.5, -0.1] }
+const year = 2025
 const names = ['T2M', 'RH2M', 'PS', 'WS10M', 'WD10M', 'ALLSKY_SFC_SW_DNI', 'ALLSKY_SFC_SW_DIFF', 'ALLSKY_SFC_SW_DWN',
   'ALLSKY_SFC_LW_DWN']
 
-/** Hours of local solar time, which is UTC at this longitude. */
-export async function fetchMadrid(file) {
-  const { latitude, longitude, year } = madrid
+/** Hours of local solar time, which POWER counts in whole hours from UTC. */
+export async function fetchCell(name, file) {
+  const [latitude, longitude] = cells[name]
   const url = 'https://power.larc.nasa.gov/api/temporal/hourly/point?community=RE&format=JSON&time-standard=LST' +
     `&parameters=${names.join(',')}&latitude=${latitude}&longitude=${longitude}&start=${year}0101&end=${year}1231`
   const response = await fetch(url)
@@ -34,7 +35,8 @@ export async function fetchMadrid(file) {
     return [...date, '?9?9?9', dry, dew.toFixed(2), bounded, Math.round(pressure * 1000), 9999, 9999, longwave, ghi, dni, dhi,
       999999, 999999, 999999, 9999, from, wind, 5, 5, 9999, 99999, 9, 999999999, 999, 0.999, 999, 99, 999, 0, 99].join(',')
   })
-  const head = [`LOCATION,Madrid cell,-,ESP,NASA POWER,000000,${latitude},${longitude},0,${geometry.coordinates[2]}`,
+  const head = [`LOCATION,${name} cell,-,-,NASA POWER,000000,${latitude},${longitude},` +
+    `${Math.round(longitude / 15)},${geometry.coordinates[2]}`,
     'DESIGN CONDITIONS,0', 'TYPICAL/EXTREME PERIODS,0', 'GROUND TEMPERATURES,0',
     'HOLIDAYS/DAYLIGHT SAVINGS,No,0,0,0', 'COMMENTS 1,NASA POWER', 'COMMENTS 2,none',
     'DATA PERIODS,1,1,Data,Wednesday, 1/ 1,12/31']
