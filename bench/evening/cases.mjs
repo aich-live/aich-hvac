@@ -58,9 +58,11 @@ export function plusInput({ kind, building, shell }, weather, ground, schedule, 
   return films === 'constant' ? held(input) : input
 }
 
-/** The same building for `year`. `reach` is the depth of `capacity` in cm, for the dwellings only. */
+/** The same building for `year`. `reach` is the depth of `capacity` in cm. */
 export function yearInput({ kind, building, shell }, weather, ground, schedule, reach = 10) {
-  if (kind === 'room') return roomYear(buildings[building], shells[shell], weather, schedule === 'evening')
+  if (kind === 'room') {
+    return roomYear(buildings[building], shells[shell], weather, schedule === 'evening', reach / 100)
+  }
   const input = dwellingYear(dwelling(building, 'household'), weather, ground, new Set([`${reach} cm`]))
   const maxRatio = air(cool, 0.5, weather.site).humidityRatio
   for (const zone of input.zones) {

@@ -62,12 +62,15 @@ function gapsOf({ solve, reach }) {
 
 const known = list => list.map(one => one.gap).filter(x => x !== undefined)
 
+const byGroup = (list, groups) => Object.entries(Object.groupBy(list, (_, i) => groups[i])).map(([key, gaps]) =>
+  `${key} ${spread(gaps).map(signed).join('/')}`).join(' | ')
+
 function print(name, g, today) {
   console.log(`## ${name}`)
   console.log(`evening peak: ${span(g.later)}, ${outside(g.later)} of ${g.later.length} outside | sensible ${span(g.dry)}`)
-  console.log(`  ${Object.entries(Object.groupBy(g.later, (_, i) => g.group[i])).map(([key, gaps]) =>
-    `${key} ${spread(gaps).map(signed).join('/')}`).join(' | ')}`)
+  console.log(`  ${byGroup(g.later, g.group)}`)
   console.log(`peak, every hour: ${span(g.any)}, ${outside(g.any)} outside`)
+  console.log(`  ${byGroup(g.any, g.group)}`)
   for (const key of ['cooling', 'heating']) {
     const worse = g[key].map((one, i) => ({ ...one, by: Math.abs(one.gap) - Math.abs(today[key][i].gap) }))
       .filter(one => one.by > 3).map(one => `${one.id} ${signed(one.gap)} (${signed(one.by)})`)
