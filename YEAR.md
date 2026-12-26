@@ -92,7 +92,8 @@ else console.log(conditioned.reason)
   `windFrom` in degrees tells windward from leeward. Between 80° and 100° from the wind a face takes a share of
   both, half each at 90°. Without `windFrom` the two are averaged.
 - Choose `massArea` and `capacity` from the inside layers that exchange heat within a day, up to about
-  10 cm deep or the first insulation. Lightweight rooms have much less than concrete ones.
+  10 cm deep or the first insulation. Lightweight rooms have much less than concrete ones. The depth decides the
+  peak of a unit that is off for hours: see [Peaks after a start](#peaks-after-a-start).
 
 ## Equations and scope
 
@@ -199,10 +200,15 @@ set point as a mean over that hour, with unlimited capacity. It is often the hig
 about how fast the room should cool down than about the unit it needs. The peaks in the result include it. To
 leave it out, take the peak from the hourly arrays.
 
-[Beside EnergyPlus][beside] the evening peak after the first hour is 2 % low to 7 % high and the first hour itself up
-to 43 % below the figure that EnergyPlus reports. `year` stores no moisture, which explains much of that gap in humid
-climates. That figure includes [more water than came into the room][moisture], so part of the gap is not that of
-`year`. The sensible part alone is up to 18 % low, for a cause not yet traced.
+[Beside EnergyPlus][beside] the evening peak after the first hour is 2 % low to 7 % high in simple rooms without mass
+beyond 10 cm. With 20 cm of masonry it is 15 to 30 % high and in dwellings with several rooms 10 to 43 % high, if
+`capacity` counts 10 cm. Counting 25 cm, up to the insulation or the middle of a partition, brings heavy rooms to 0 to
+23 % high, but the all-day peak of light rooms on a heavy floor slab falls to 5 to 20 % low.
+
+The first hour itself is up to 43 % below the figure that EnergyPlus reports in those simple rooms. `year` stores no
+moisture, which explains much of that gap in humid climates. That figure includes [more water than came into the
+room][moisture], so part of the gap is not that of `year`. The sensible part alone is up to 18 % low, for a cause not
+yet traced.
 
 This continues the example at the top:
 

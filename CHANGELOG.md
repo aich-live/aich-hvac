@@ -1,12 +1,17 @@
 # Changelog
 
-## Unreleased
+## 0.4.2 (unreleased)
 
 Results change only in hours with `windFrom` in which the wind meets a face with `outside` at 80° to 100° from its
 normal. All others are the same bits as in 0.4.1.
 
 - Let the outside film go from windward to leeward between 80° and 100° from the wind. It jumped at 90°, so walls
   along a steady wind could change the year by a turn of a millionth of a degree.
+- One frozen digest in `test/unchanged.test.js` changes with it, that of every optional input. In 926 of its 8760 hours
+  the wind meets a face within that band, and any film without a jump has to differ there. With those hours moved out of
+  the band the results have the bits of 0.4.1, as they have without `windFrom`.
+- Correct the range stated for cooling in the evening only. 2 % low to 7 % high holds for rooms without mass beyond the
+  10 cm that `capacity` counts. In dwellings with several rooms the evening peak of a room is 10 to 43 % high.
 
 ## 0.4.1 (2026-12-24)
 
