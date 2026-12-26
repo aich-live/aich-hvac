@@ -1,8 +1,8 @@
 # Evening cooling in rooms that store heat, beside EnergyPlus 26.2.0
 
 `bash bench/evening/run.sh results 6 Bangkok Madrid Stockholm Tampa Chicago Golden` runs EnergyPlus and keeps the hours
-of every room. `reproduce.mjs`, `mechanism.mjs` and `compare.mjs` in the same folder then read them, `time.mjs` measures
-the time and `node bench/bestest.mjs <Drycold_blast.epw> "one store"` runs BESTEST with a candidate.
+of every room. `reproduce.mjs`, `kinds.mjs`, `mechanism.mjs` and `compare.mjs` in the same folder then read them,
+`time.mjs` measures the time and `node bench/bestest.mjs <Drycold_blast.epw> "one store"` runs BESTEST with a candidate.
 
 **Outcome.** The evening peak reads high because one store per room, counted to 10 cm, does not hold what thick or mixed
 faces hold, and because the inside film is constant. None of the three candidates meets all the limits that were fixed
@@ -38,6 +38,15 @@ sensible, in Bangkok and Madrid), but not in the middle room of Madrid and Stock
 
 **The simple rooms agreed because none has mass beyond 10 cm.** With 20 cm of masonry in place of 10 their evening
 peak goes from 4 to 7 % high to 15 to 30 % high.
+
+By kind of room over all climates, with `capacity` to 10 and to 25 cm, from `kinds.mjs`:
+
+| Peak of a room, percent from EnergyPlus | Evening, 10 cm | Evening, 25 cm | Every hour, 10 cm | Every hour, 25 cm |
+| --- | ---: | ---: | ---: | ---: |
+| Simple, no mass beyond 10 cm, 24 rooms | −2 to +7 | the same | −4 to +10 | the same |
+| Simple, 20 cm of masonry, 12 rooms | +15 to +30 | +2 to +10 | +2 to +12 | −13 to +6 |
+| Masonry and concrete dwellings, 51 rooms | +10 to +43 | 0 to +23 | +1 to +27 | −9 to +12 |
+| Timber dwelling on a concrete slab, 12 rooms | +15 to +42 | −11 to +16 | −2 to +9 | −20 to −5 |
 
 ## The mechanism
 
