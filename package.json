@@ -47,6 +47,11 @@
     "vitepress": "1.6.4",
     "vue": "3.5.42"
   },
+  "overrides": {
+    "vitepress": {
+      "vite": "6.4.6"
+    }
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/aich-live/aich-hvac.git"
