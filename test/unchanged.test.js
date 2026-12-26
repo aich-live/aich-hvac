@@ -49,7 +49,7 @@ test('constant set points with every optional input have the same bits on every 
     z.envelope.push({ kind: 'ground', area: 30, u: 0.3, temperature: 22 })
     z.windows = { above: 24, dryKgPerS: 0.1 }
   }
-  assert.equal(digest(input), '64d03646c647c099cb84c15c4a04bb53451fe46c2dd20998bc0c34cfe447fe89')
+  assert.equal(digest(input), '245b8dc407a23d58335a8ce566a1c4a05604d733b80f517bceca28169254988e')
 })
 
 test('the sun and its light on tilted planes keep every bit of 0.2.0', () => {

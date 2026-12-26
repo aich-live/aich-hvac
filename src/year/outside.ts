@@ -64,11 +64,16 @@ function natural(warmer: number, tilt: number) {
     : 1.81 * strength / (1.382 + Math.abs(tilt))
 }
 
+/** Cosine of 80°. From 80° to 100° between wind and face the film goes from windward to leeward. */
+const edge = cos(80 * rad)
+
 function blown(w: WeatherHour, hour: number, plane: Plane, tilt: number, to: number, away: number) {
   if (Math.abs(tilt) > 1 - 1e-9) return to
   if (w.windFrom === undefined) return (to + away) / 2
   const facing = cos((reading(w.windFrom, 'windFrom', hour, 0, 360) - plane.azimuth) * rad)
-  return facing < -1e-9 ? away : to
+  if (facing >= edge) return to
+  if (facing <= -edge) return away
+  return (to + away) / 2 + (to - away) * facing / (2 * edge)
 }
 
 /**

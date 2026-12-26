@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+Results change only in hours with `windFrom` in which the wind meets a face with `outside` at 80° to 100° from its
+normal. All others are the same bits as in 0.4.1.
+
+- Let the outside film go from windward to leeward between 80° and 100° from the wind. It jumped at 90°, so walls
+  along a steady wind could change the year by a turn of a millionth of a degree.
+
 ## 0.4.1 (2026-12-24)
 
 Results with `outside` change in their last digits. All others are the same bits as in 0.4.0.

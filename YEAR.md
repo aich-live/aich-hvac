@@ -89,7 +89,8 @@ else console.log(conditioned.reason)
   `sky` is the share of its sky that nothing hides, from 0 to 1.
 - Each weather hour then needs `longwave`, the sky's downward W/m² (at most 1000), or `cloud`, the opaque cloud
   cover from 0 to 1 to estimate it from. The estimate needs moisture in the air, so `rh` 0 is refused with it.
-  `windFrom` in degrees tells windward from leeward. Without it the two are averaged.
+  `windFrom` in degrees tells windward from leeward. Between 80° and 100° from the wind a face takes a share of
+  both, half each at 90°. Without `windFrom` the two are averaged.
 - Choose `massArea` and `capacity` from the inside layers that exchange heat within a day, up to about
   10 cm deep or the first insulation. Lightweight rooms have much less than concrete ones.
 
@@ -149,7 +150,8 @@ Only paths with `outside` exchange longwave radiation with the sky.
 For those paths U becomes 1/(1/u − 1/film + 1/h) with h from the [EnergyPlus reference][plus]. Convection is
 its DOE-2 model (equations 3.89–3.91, 3.93 and 3.94, table 3.9): natural convection n by temperature difference
 and tilt, wind p = 3.26 v^0.89 windward and 3.55 v^0.617 leeward, and n + roughness × (√(n² + p²) − n). Upward
-and downward faces count as windward. Radiation (equations 3.64–3.69) goes to the sky with the share
+and downward faces count as windward. Between 80° and 100° from the wind p is linear in the cosine of that angle.
+EnergyPlus changes at 90° in one step instead. Radiation (equations 3.64–3.69) goes to the sky with the share
 F × √F × `sky` for F = (1 + cos tilt)/2 and to surroundings at outdoor air temperature with the rest.
 The coefficients and the outside temperature are those of a face that receives no heat from indoors, found by
 iteration to 0.01 K. This neglects the few kelvin that heat through glass adds. Walls store no heat outside

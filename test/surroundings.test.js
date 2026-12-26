@@ -90,6 +90,40 @@ test('a leeward face loses less than a windward one and an unknown direction lie
   assert.ok(heat(180) < heat(undefined) && heat(undefined) < heat(0))
 })
 
+/** Film of an upright face in every hour of a steady wind from the north. */
+function filmFacing(azimuth) {
+  const weather = new Array(8760).fill({ dry: 10, rh: 0.5, wind: 6, dni: 0, dhi: 0, longwave: 300, windFrom: 0 })
+  const { film } = outsideFace({ area: 1, azimuth, tilt: 90 }, { ...face, wind: 1 }, weather,
+    { sky: skyTemperatures(weather, 101325), ...forced(weather) }, () => 0)
+  return film.at(-1)
+}
+
+test('the film goes from windward to leeward without a jump as a face turns through the wind', () => {
+  const [windward, leeward] = [filmFacing(0), filmFacing(180)]
+  assert.ok(windward > leeward + 1)
+  for (const side of [1, -1]) {
+    const at = turn => filmFacing((360 + side * turn) % 360)
+    assert.equal(at(79.9), windward)
+    assert.equal(at(100.1), leeward)
+    near(at(90), (windward + leeward) / 2, 0.05)
+    for (const turn of [80, 90, 100]) near(at(turn - 1e-6), at(turn + 1e-6), 1e-5)
+    let before = windward
+    for (let turn = 80; turn <= 100; turn += 0.5) {
+      assert.ok(at(turn) <= before && before - at(turn) < (windward - leeward) / 30)
+      before = at(turn)
+    }
+  }
+})
+
+test('a house whose walls lie along the wind keeps its year when it turns by a millionth of a degree', () => {
+  const heat = azimuth => {
+    const input = outdoors(still(0), { wind: 8, longwave: 300, windFrom: 0 })
+    Object.assign(input.zones[0].envelope[1], { azimuth, u: 5.8, film: 20 })
+    return run(input)[0].heatingKWh
+  }
+  near(heat(90 - 1e-6) / heat(90 + 1e-6), 1, 1e-7)
+})
+
 test('the estimated sky meets the example of the EnergyPlus reference: 20 °C, dew point 10 °C, clear', () => {
   const rh = 0.52515
   const estimated = outdoors(still(20), { rh, cloud: 0 })
