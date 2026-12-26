@@ -12,7 +12,7 @@ const dt = 3600 / steps
 const radiant = 6.6
 const constant = 2.5
 
-/** Natural convection at a face `warmer` K above the air: TARP, EnergyPlus Engineering Reference §3.6. */
+/** Natural convection at a face `warmer` K above the air: TARP, EnergyPlus Engineering Reference, "Inside Heat Balance". */
 function natural(warmer, looks) {
   const cube = Math.cbrt(Math.abs(warmer))
   if (looks === 0) return Math.max(0.1, 1.31 * cube)
