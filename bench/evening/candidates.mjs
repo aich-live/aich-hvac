@@ -52,7 +52,8 @@ const films = await engine('trial films within')
 /** `facesFor` gives the faces of a room by its name. */
 export const candidates = {
   'today': input => year(input),
-  'one store from the layers': (input, facesFor) => year(withOne(input, facesFor)),
-  'two stores from the layers': (input, facesFor) => two(withTwo(input, facesFor)),
-  'film by temperature difference': input => films(input)
+  'one store': (input, facesFor) => year(withOne(input, facesFor)),
+  'two stores': (input, facesFor) => two(withTwo(input, facesFor)),
+  'film by difference': input => films(input),
+  'one store and film': (input, facesFor) => films(withOne(input, facesFor))
 }
