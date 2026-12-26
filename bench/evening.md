@@ -32,9 +32,9 @@ Hour by hour on the evening of the EnergyPlus peak, middle room, from 18:00:
 | Tampa, simple light, sensible | 0.84 1.04 0.97 0.87 0.83 0.82 0.85 0.88 0.90 0.94 0.97 0.94 1.09 |
 | Tampa, simple heavy, sensible | 0.88 1.05 1.08 1.08 1.09 1.09 1.09 1.09 1.09 1.08 1.08 1.07 1.06 |
 
-In the dwellings the second to about the ninth hour read high and the last ones low in every climate. A first hour that
-reads low appears in Bangkok with latent cooling, in the simple rooms and in the timber dwelling (0.90 to 0.93, sensible,
-in Bangkok and Madrid), but not in the middle room of Madrid and Stockholm.
+In the dwellings the second to about the ninth hour read high and the last ones low in every climate. A first hour
+that reads low appears in Bangkok with latent cooling, in the simple rooms and in the timber dwelling (0.90 to 0.93,
+sensible, in Bangkok and Madrid), but not in the middle room of Madrid and Stockholm.
 
 **The simple rooms agreed because none has mass beyond 10 cm.** With 20 cm of masonry in place of 10 their evening
 peak goes from 4 to 7 % high to 15 to 30 % high.
@@ -42,8 +42,8 @@ peak goes from 4 to 7 % high to 15 to 30 % high.
 ## The mechanism
 
 `resolved.mjs` is the circuit of `year` with every layer of every face resolved in cells of 1 cm and steps of ten
-minutes. Films, gains, sunlight and air change are those of `year`. The table goes from `year` to EnergyPlus one step at a
-time: sensible evening peak of the middle room over EnergyPlus, then the hours 18, 19, 21, 0 and 6.
+minutes. Films, gains, sunlight and air change are those of `year`. The table goes from `year` to EnergyPlus one step
+at a time: sensible evening peak of the middle room over EnergyPlus, then the hours 18, 19, 21, 0 and 6.
 
 | | Timber, Madrid | Hours | Masonry, Madrid | Hours |
 | --- | ---: | --- | ---: | --- |
@@ -128,15 +128,17 @@ Development, 34 rooms in 10 buildings:
 | One store and film | −14.4 / +3.5 / +11.4 | 6.1 | 5 | 4.8 | 1 | 4.0 | 8.2 |
 | `capacity` to 25 cm | −10.0 / +5.0 / +11.0 | 5.5 | 1 | 6.5 | 10 | 5.9 | 17.8 |
 
-BESTEST, figures out of range of the eight for cases 600 and 900, and time over that of today:
+BESTEST, figures out of range of the eight for cases 600 and 900, and time over that of today: least of 19 runs on an
+Apple M6, where today takes 7 ms for the eight zones without optional inputs and 57 ms with them. On a busy Xeon
+E5-2630 v4 the medians for two stores scattered from 0.88 to 1.18.
 
 | | Without optional inputs | With them | Time, plain | Time, all inputs |
 | --- | --- | --- | ---: | ---: |
-| Today | none | none | 1.00 | 1.00 |
-| One store | 900 cooling 3521 kWh, at most 3415 | none | @1 | @2 |
-| Two stores | 900 cooling 3468 kWh | none | @3 | @4 |
-| Film by difference | none | 600 cooling peak 7.04 kW, at most 6.83 | @5 | @6 |
-| One store and film | none | 600 cooling peak 6.91 kW | @7 | @8 |
+| Today | none | none | 1 | 1 |
+| One store | 900 cooling 3521 kWh, at most 3415 | none | 1.0 | 1.0 |
+| Two stores | 900 cooling 3468 kWh | none | 1.1 | 1.04 |
+| Film by difference | none | 600 cooling peak 7.04 kW, at most 6.83 | 4.8 | 1.7 |
+| One store and film | none | 600 cooling peak 6.91 kW | 4.7 | 1.7 |
 
 ## What each one makes worse
 
@@ -144,34 +146,35 @@ BESTEST, figures out of range of the eight for cases 600 and 900, and time over 
 
 | | 1 evening peak | 2 every hour | 3 yearly need | 4 BESTEST | 5 time |
 | --- | --- | --- | --- | --- | --- |
-| One store | no: 13 rooms outside, 10.5 against 9.75 | yes | no: 5 buildings | no | @a |
-| Two stores | no: 15 rooms outside | no: 14 outside | no: 5 buildings | no | @b |
-| Film by difference | no | yes | no: 1 building | no | @c |
+| One store | no: 13 rooms outside, 10.5 against 9.75 | yes | no: 5 buildings | no | yes |
+| Two stores | no: 15 rooms outside | no: 14 outside | no: 5 buildings | no | yes |
+| Film by difference | no | yes | no: 1 building | no | no |
 
 - **One store.** Yearly cooling of the light rooms in the evening falls 4 to 8 points further, to 10 to 15 % low, and
-  that of the Stockholm timber dwelling in every hour goes from 3 to 11 % high. In development the heating of the Madrid
-  timber dwelling goes from 7 to 21 % high with cooling in every hour. There two errors cancelled: with every layer
-  resolved and the constant film it is 17 % high as well, and the film by difference brings that to 7 %.
-- **Two stores.** The timber rooms fall to 6 to 13 % low in the evening. Against the resolved circuit, without EnergyPlus,
-  the middle room is 9 to 10 % low as well, so the reduction to two stores causes it. The gain over one store in the first figure,
-  1.5 points, is below the 2 asked for a model that is less simple.
+  that of the Stockholm timber dwelling in every hour goes from 3 to 11 % high. In development the heating of the
+  Madrid timber dwelling goes from 7 to 21 % high with cooling in every hour. There two errors cancelled: with every
+  layer resolved and the constant film it is 17 % high as well, and the film by difference brings that to 7 %.
+- **Two stores.** The timber rooms fall to 6 to 13 % low in the evening. Against the resolved circuit, without
+  EnergyPlus, the middle room is 9 to 10 % low as well, so the reduction to two stores causes it. The gain over one
+  store in the first figure, 1.5 points, is below the 2 asked for a model that is less simple.
 - **Film by difference.** Light rooms fall to 16 to 29 % low in the evening. With a film for each face the resolved
-  circuit is 10 % low in one of them. The circuit of `year` knows only the mean difference of a room, in which faces warmer
-  and colder than the air cancel. That this is the cause was not shown by itself.
-- **Depth of 25 cm.** Here it means every layer up to the insulation or the middle of a partition, since no build-up is
-  thicker. The evening comes as close as with one store and BESTEST does not change. With cooling in every hour the peaks
-  of the timber dwelling fall to 5 to 20 % low and those of thick simple rooms to 13 % low: the one store spreads the
-  heat of the slab over all faces.
+  circuit is 10 % low in one of them. The circuit of `year` knows only the mean difference of a room, in which faces
+  warmer and colder than the air cancel. That this is the cause was not shown by itself.
+- **Depth of 25 cm.** Here it means every layer up to the insulation or the middle of a partition, since no build-up
+  is thicker. The evening comes as close as with one store and BESTEST does not change. With cooling in every hour the
+  peaks of the timber dwelling fall to 5 to 20 % low and those of thick simple rooms to 13 % low: the one store
+  spreads the heat of the slab over all faces.
 
-**What is left of one store** is mostly the film. Against EnergyPlus with a constant film, run after the comparison above,
-its evening peak is −10.5 / +2.9 / +18.0 % in the rooms held back, mean 4.8, with 5 rooms outside. Today it is 12.2 with
-23 outside. The masonry dwelling in Stockholm, 23 to 34 % high with one store, is where the film matters most.
+**What is left of one store** is mostly the film. Against EnergyPlus with a constant film, run after the comparison
+above, its evening peak is −10.5 / +2.9 / +18.0 % in the rooms held back, mean 4.8, with 5 rooms outside. Today it is
+12.2 with 23 outside. The masonry dwelling in Stockholm, 23 to 34 % high with one store, is where the film matters
+most.
 
 ## The one store
 
 For a face of area A the wave of 24 h at the surface node, ω = 2π/86400 s, takes up A Y in W/K, where Y is the complex
-admittance of its layers behind 9.1 W/(m² K), from the room to the first insulation or to the middle of a partition. With
-Y the sum over the faces, one store in series with 9.1 `massArea` takes up the same wave if
+admittance of its layers behind 9.1 W/(m² K), from the room to the first insulation or to the middle of a partition.
+With Y the sum over the faces, one store in series with 9.1 `massArea` takes up the same wave if
 
 ```text
 9.1 massArea = |Y|² / Re Y        capacity = |Y|² / (ω Im Y)
