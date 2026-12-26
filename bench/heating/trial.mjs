@@ -3,7 +3,7 @@
 import { cpSync, readFileSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
-function replace(text, from, to) {
+export function replace(text, from, to) {
   if (text.split(from).length !== 2 && !(from instanceof RegExp && from.test(text))) throw new Error(`the engine no longer has: ${from}`)
   return text.replace(from, to)
 }
@@ -76,14 +76,14 @@ function deep(model) {
 
 const parts = { deep, films, within }
 
-/** The engine with the changes that a name lists, such as "trial deep films". */
-export async function trial(name) {
+/** The engine with the changes that a name lists, such as "trial deep films". `more` adds changes to those above. */
+export async function trial(name, more = {}) {
   const root = new URL('../../', import.meta.url)
   const target = new URL(`node_modules/.trial/${name.replace(/ /g, '-')}/`, root)
   cpSync(new URL('dist/', root), target, { recursive: true })
   writeFileSync(new URL('package.json', target), '{"type":"module"}')
   const file = new URL('year/model.js', target)
-  const changed = name.split(' ').slice(1).reduce((text, part) => parts[part](text), readFileSync(file, 'utf8'))
+  const changed = name.split(' ').slice(1).reduce((text, part) => ({ ...parts, ...more })[part](text), readFileSync(file, 'utf8'))
   writeFileSync(file, changed)
   return (await import(pathToFileURL(new URL('index.js', target).pathname))).year
 }
