@@ -1,5 +1,5 @@
 // The candidates beside EnergyPlus by the figures that decide, for the rooms of development or those held back.
-// Usage: compare.mjs <folder of reference.mjs> <development or held>
+// Usage: compare.mjs <folder of reference.mjs> <development or held> [constant, for EnergyPlus with a constant film]
 import { year } from 'aich-hvac'
 import { readWeather } from '../hours/weather.mjs'
 import { soilMonths } from '../heating/weather.mjs'
@@ -7,7 +7,7 @@ import { candidates, facesOf } from './candidates.mjs'
 import { casesOf, climates, yearInput } from './cases.mjs'
 import { course, figures, reference, roomsOf, settledPeak, spread } from './figures.mjs'
 
-const [results, set] = process.argv.slice(2)
+const [results, set, films = 'TARP'] = process.argv.slice(2)
 const developed = one => one.climate === 'Tampa' ||
   (one.climate !== 'Stockholm' && one.kind === 'dwelling' && !one.building.startsWith('concrete'))
 const cases = Object.values(climates).flat().flatMap(casesOf).filter(one => developed(one) === (set === 'development'))
@@ -38,7 +38,7 @@ function gapsOf({ solve, reach }) {
     const { weather, ground } = weatherOf(one.climate)
     for (const schedule of ['evening', 'all']) {
       const mine = roomsOf(solve(yearInput(one, weather, ground, schedule, reach), name => facesOf(one, name)))
-      const plus = reference(results, one, schedule)
+      const plus = reference(results, one, schedule, films)
       const [a, b] = [mine, plus].map(rooms => rooms.map(figures))
       a.forEach((room, i) => {
         if (schedule === 'all') return found.any.push(gap(room.any, b[i].any))
@@ -77,7 +77,7 @@ function print(name, g, today) {
   console.log(`course: ${hours.join(' ')}`)
 }
 
-console.log(`${set}: ${cases.length} buildings. Percent from EnergyPlus: least / middle / most, mean absolute gap`)
+console.log(`${set}: ${cases.length} buildings. Percent from EnergyPlus, ${films} film: least / middle / most, mean absolute gap`)
 let today
 for (const [name, run] of Object.entries(runs)) {
   const gaps = gapsOf(run)
