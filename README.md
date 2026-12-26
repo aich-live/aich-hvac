@@ -188,20 +188,27 @@ The design-day model assumes constant internal loads and fixed equipment capacit
 It omits heat recovery, schedules, duct losses, ground reflections and detailed thermal storage.
 
 `year` overestimates heating. Beside EnergyPlus 26.2.0 on [three dwellings in Madrid][beside], with all optional
-inputs, its heating peaks are 28 to 39 % high and its yearly heating is 5 to 61 % high. Cooling is within
-10 %: peaks 0 to 7 % high, yearly energy 3 % low to equal. Without the optional inputs cooling is 16 to 26 %
-high and heating 43 to 153 % high. The ground in that comparison is itself an approximation.
+inputs, its heating peaks are 28 to 39 % high and its yearly heating is 5 to 61 % high. Without the optional inputs
+cooling is 16 to 26 % high and heating 43 to 153 % high. The ground in that comparison is itself an approximation.
+
+With cooling in every hour, the peak of those three dwellings is 0 to 7 % high and their yearly cooling 3 % low to
+equal. They need 93 to 145 kWh/m² of cooling a year. In three dwellings of the same floor areas with household gains of
+2 to 10 W/m², in Bangkok, Madrid and Stockholm, the peak of the dwelling is [1 % low to 18 % high][evening] and yearly
+cooling 2 to 13 % high. The excess comes from the way `year` stores heat and from its constant inside film. It hardly
+changes with the gains, in kW: 0.7 to 0.8 in two heavy dwellings in Madrid. That is 12 and 18 % of the peak with gains
+of 2 to 4 W/m² and still 7 and 12 % with 15 to 16 W/m².
 
 With cooling from 18:00 to 7:00 only, the peak of a room after the first hour depends on how deep `capacity` counts
-its layers. With the usual 10 cm it is 2 % low to 7 % high where no mass lies deeper, and [up to 43 % high in dwellings
+its layers. With the usual 10 cm it is 2 % low to 7 % high where no mass lies deeper, and [up to 44 % high in dwellings
 with several rooms][evening]. Counting 25 cm, but no further than the insulation or the middle of a partition, fits
-heavy rooms better. In light rooms on a heavy floor slab it undersizes a unit that cools all day, by up to 20 %.
+heavy rooms better beside EnergyPlus. It also undersizes units that cool all day beside EnergyPlus: by up to 20 % in
+light rooms on a heavy floor slab and by up to 13 % in rooms with 20 cm of masonry.
 
 | Peak of a room, percent from EnergyPlus, all optional inputs | Evening, 10 cm | Evening, 25 cm | All day, 10 cm | All day, 25 cm |
 | --- | ---: | ---: | ---: | ---: |
 | Simple, no mass beyond 10 cm: 8 rooms in 3 climates | −2 to +7 | the same | −4 to +10 | the same |
 | Simple, 20 cm of masonry: 4 rooms in 3 climates | +15 to +30 | +2 to +10 | +2 to +12 | −13 to +6 |
-| Masonry and concrete dwellings: 17 rooms in 3 climates | +10 to +43 | 0 to +23 | +1 to +27 | −9 to +12 |
+| Masonry and concrete dwellings: 17 rooms in 3 climates | +10 to +44 | 0 to +23 | +1 to +27 | −9 to +12 |
 | Timber dwelling on a concrete slab: 4 rooms in 3 climates | +15 to +42 | −11 to +16 | −2 to +9 | −20 to −5 |
 
 In the simple rooms up to 10 cm the first hour itself comes out up to 43 % below the figure that EnergyPlus reports,
@@ -243,7 +250,7 @@ The standards belong to their respective owners. The @stdlib numerical dependenc
 [ci]: https://github.com/aich-live/aich-hvac/actions/workflows/ci.yml
 [beside]: https://github.com/aich-live/aich-hvac/blob/main/bench/energyplus.md
 [moisture]: https://github.com/aich-live/aich-hvac/blob/main/bench/moisture.md
-[evening]: https://github.com/aich-live/aich-hvac/issues/2
+[evening]: https://github.com/aich-live/aich-hvac/blob/main/bench/evening.md
 [reference]: https://github.com/aich-live/aich-hvac/blob/main/test/reference.test.js
 [design]: https://github.com/aich-live/aich-hvac/blob/main/test/design.test.js
 [entry]: https://github.com/aich-live/aich-hvac/blob/main/test/entry.test.js

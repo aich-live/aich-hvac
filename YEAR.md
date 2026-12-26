@@ -201,9 +201,10 @@ about how fast the room should cool down than about the unit it needs. The peaks
 leave it out, take the peak from the hourly arrays.
 
 [Beside EnergyPlus][beside] the evening peak after the first hour is 2 % low to 7 % high in simple rooms without mass
-beyond 10 cm. With 20 cm of masonry it is 15 to 30 % high and in dwellings with several rooms 10 to 43 % high, if
-`capacity` counts 10 cm. Counting 25 cm, up to the insulation or the middle of a partition, brings heavy rooms to 0 to
-23 % high, but the all-day peak of light rooms on a heavy floor slab falls to 5 to 20 % low.
+beyond 10 cm. With 20 cm of masonry it is 15 to 30 % high and in dwellings with several rooms [10 to 44 %
+high][evening], if `capacity` counts 10 cm. Counting 25 cm, up to the insulation or the middle of a partition, brings
+heavy rooms to 0 to 23 % high beside EnergyPlus. Units that cool all day then come out too small beside EnergyPlus: by 5
+to 20 % in light rooms on a heavy floor slab and by up to 13 % in rooms with 20 cm of masonry.
 
 The first hour itself is up to 43 % below the figure that EnergyPlus reports in those simple rooms. `year` stores no
 moisture, which explains much of that gap in humid climates. That figure includes [more water than came into the
@@ -273,6 +274,7 @@ set points by hour.
 [solar]: https://www.gml.noaa.gov/grad/solcalc/solareqns.PDF
 [loads]: https://handbook.ashrae.org/Handbooks/F21/SI/f21_ch18/f21_ch18_si.aspx
 [beside]: https://github.com/aich-live/aich-hvac/blob/main/bench/energyplus.md
+[evening]: https://github.com/aich-live/aich-hvac/blob/main/bench/evening.md
 [moisture]: https://github.com/aich-live/aich-hvac/blob/main/bench/moisture.md
 [perez]: https://doi.org/10.1016/0038-092X(90)90055-H
 [plus]: https://github.com/NatLabRockies/EnergyPlus/releases/tag/v26.2.0

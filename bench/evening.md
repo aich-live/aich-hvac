@@ -17,7 +17,7 @@ cooling from 19:00, without the first hour.
 
 | | Bangkok | Madrid | Stockholm |
 | --- | ---: | ---: | ---: |
-| Evening peak | 1.12 / 1.18 / 1.32 | 1.10 / 1.16 / 1.31 | 1.16 / 1.34 / 1.43 |
+| Evening peak | 1.12 / 1.18 / 1.32 | 1.10 / 1.16 / 1.31 | 1.16 / 1.34 / 1.435 |
 | EnergyPlus with a constant film of 2.5 W/(m² K) | 1.08 / 1.13 / 1.32 | 1.05 / 1.11 / 1.29 | 1.05 / 1.17 / 1.36 |
 | Peak with cooling in every hour | 1.00 / 1.10 / 1.14 | 0.98 / 1.14 / 1.25 | 1.02 / 1.13 / 1.27 |
 
@@ -39,14 +39,31 @@ sensible, in Bangkok and Madrid), but not in the middle room of Madrid and Stock
 **The simple rooms agreed because none has mass beyond 10 cm.** With 20 cm of masonry in place of 10 their evening
 peak goes from 4 to 7 % high to 15 to 30 % high.
 
-By kind of room over all climates, with `capacity` to 10 and to 25 cm, from `kinds.mjs`:
+By kind of room over all climates, `year` 0.4.2 with `capacity` to 10 and to 25 cm, from `kinds.mjs`:
 
 | Peak of a room, percent from EnergyPlus | Evening, 10 cm | Evening, 25 cm | Every hour, 10 cm | Every hour, 25 cm |
 | --- | ---: | ---: | ---: | ---: |
 | Simple, no mass beyond 10 cm, 24 rooms | −2 to +7 | the same | −4 to +10 | the same |
 | Simple, 20 cm of masonry, 12 rooms | +15 to +30 | +2 to +10 | +2 to +12 | −13 to +6 |
-| Masonry and concrete dwellings, 51 rooms | +10 to +43 | 0 to +23 | +1 to +27 | −9 to +12 |
+| Masonry and concrete dwellings, 51 rooms | +10 to +44 | 0 to +23 | +1 to +27 | −9 to +12 |
 | Timber dwelling on a concrete slab, 12 rooms | +15 to +42 | −11 to +16 | −2 to +9 | −20 to −5 |
+
+With 25 cm and cooling in every hour, 5 of the 12 rooms with 20 cm of masonry are more than 5 % low, the lowest 13 %.
+
+## The dwelling as a whole, cooled in every hour
+
+Peak of the sum of its rooms in EnergyPlus and the percent by which `year` 0.4.2 differs, `capacity` to 10 cm. The first
+three columns come from `kinds.mjs`. The last one is `bash bench/heating/run.sh 6 mechanisms Madrid`, variant `base`.
+
+| | Bangkok | Madrid | Stockholm | Madrid, higher gains |
+| --- | ---: | ---: | ---: | ---: |
+| Timber 60 m² | 3.62 kW, +1 % | 3.17 kW, −1 % | 2.44 kW, +4 % | 3.73 kW, −1 % |
+| Masonry 174 m² | 5.77 kW, +13 % | 4.15 kW, +18 % | 2.73 kW, +17 % | 6.11 kW, +12 % |
+| Concrete 294 m² | 9.27 kW, +8 % | 7.01 kW, +12 % | 5.01 kW, +9 % | 10.53 kW, +7 % |
+
+Yearly cooling is 2 to 13 % high, most in Stockholm, where the need is small. The household gains are 10, 4 and 2 W/m²,
+the higher ones 19, 16 and 15 W/m². In Madrid the excess of the two heavy dwellings is 0.7 to 0.8 kW with either. With
+layers that hold no heat (variant `storage`) it is 0.0 to 0.2 kW.
 
 ## The mechanism
 
@@ -213,5 +230,5 @@ exponential, since the trapezoidal rule overshoots for stores quicker than an ho
 - Beam sunlight falls on the floor in EnergyPlus and evenly on all faces in `year`. Its share in the gaps is not
   separated.
 - The dwellings of [the first report](https://github.com/aich-live/aich-hvac/issues/2) are not part of this library. Its
-  gaps were 5 to 32 %. The three dwellings here give 10 to 43 %.
+  gaps were 5 to 32 %. The three dwellings here give 10 to 44 %.
 - EnergyPlus moves by itself with the choice of its inside film ([heating.md](heating.md)).

@@ -50,7 +50,8 @@ The monthly `shaded` shares were found for an evenly bright sky and used in the 
 
 With all optional inputs, for these dwellings:
 
-- **Cooling is within 10 %**: peaks 0 to 7 % high, energy 3 % low to equal.
+- **Cooling is within 10 %**: peaks 0 to 7 % high, energy 3 % low to equal. In [other dwellings of the same floor
+  areas](https://github.com/aich-live/aich-hvac/blob/main/bench/evening.md) the peak is up to 18 % high.
 - **Heating is an overestimate**: peaks 28 to 39 % high, yearly energy 5 to 61 % high.
 
 Without them, cooling is 16 to 26 % high and heating 43 to 153 % high.

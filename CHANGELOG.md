@@ -1,17 +1,24 @@
 # Changelog
 
-## 0.4.2 (unreleased)
+## 0.4.2 (2026-12-26)
 
-Results change only in hours with `windFrom` in which the wind meets a face with `outside` at 80° to 100° from its
-normal. All others are the same bits as in 0.4.1.
+Results change only for inputs with hours in which the wind (`windFrom`) meets a face with `outside` at 80° to 100°
+from its normal. The film changes only in such hours; stored heat carries the difference into later ones. Inputs without
+such an hour keep their bits.
 
-- Let the outside film go from windward to leeward between 80° and 100° from the wind. It jumped at 90°, so walls
-  along a steady wind could change the year by a turn of a millionth of a degree.
+- Let the outside film go from windward to leeward between 80° and 100° from the wind. It jumped at 90°. In a dwelling
+  of 294 m² with its walls along a steady wind, yearly cooling went from 9388 to 9443 kWh when the east and west walls
+  turned by a millionth of a degree in opposite senses. With the whole house turned by as much either way it was 9413
+  or 9417 kWh. It is now 9413 kWh in every case.
 - One frozen digest in `test/unchanged.test.js` changes with it, that of every optional input. In 926 of its 8760 hours
-  the wind meets a face within that band, and any film without a jump has to differ there. With those hours moved out of
-  the band the results have the bits of 0.4.1, as they have without `windFrom`.
-- Correct the range stated for cooling in the evening only. 2 % low to 7 % high holds for rooms without mass beyond the
-  10 cm that `capacity` counts. In dwellings with several rooms the evening peak of a room is 10 to 43 % high.
+  the wind meets a face within that band. With those hours moved out of the band the results have the bits of 0.4.1, as
+  they have without `windFrom`.
+- Correct the range stated for cooling in the evening only. Beside EnergyPlus, 2 % low to 7 % high holds for rooms
+  without mass beyond the 10 cm that `capacity` counts. In dwellings with several rooms the evening peak of a room is 10
+  to 44 % high.
+- State the conditions of the range for cooling in every hour. Beside EnergyPlus the peak of a heavy dwelling is up to
+  18 % high with household gains and up to 12 % high with 15 to 16 W/m², not within 10 %.
+- Add a study of evening cooling beside EnergyPlus, `bench/evening.md`.
 
 ## 0.4.1 (2026-12-24)
 

@@ -115,7 +115,7 @@ test('the film goes from windward to leeward without a jump as a face turns thro
   }
 })
 
-test('a house whose walls lie along the wind keeps its year when it turns by a millionth of a degree', () => {
+test('a house keeps its year when one wall along the wind turns by a millionth of a degree', () => {
   const heat = azimuth => {
     const input = outdoors(still(0), { wind: 8, longwave: 300, windFrom: 0 })
     Object.assign(input.zones[0].envelope[1], { azimuth, u: 5.8, film: 20 })
