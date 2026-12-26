@@ -32,8 +32,9 @@ Hour by hour on the evening of the EnergyPlus peak, middle room, from 18:00:
 | Tampa, simple light, sensible | 0.84 1.04 0.97 0.87 0.83 0.82 0.85 0.88 0.90 0.94 0.97 0.94 1.09 |
 | Tampa, simple heavy, sensible | 0.88 1.05 1.08 1.08 1.09 1.09 1.09 1.09 1.09 1.08 1.08 1.07 1.06 |
 
-The second to about the ninth hour read high and the last ones low in every climate. A first hour that reads low
-appears in Bangkok with latent cooling and in the simple rooms, not in the dwellings of Madrid and Stockholm.
+In the dwellings the second to about the ninth hour read high and the last ones low in every climate. A first hour that
+reads low appears in Bangkok with latent cooling, in the simple rooms and in the timber dwelling (0.90 to 0.93, sensible,
+in Bangkok and Madrid), but not in the middle room of Madrid and Stockholm.
 
 **The simple rooms agreed because none has mass beyond 10 cm.** With 20 cm of masonry in place of 10 their evening
 peak goes from 4 to 7 % high to 15 to 30 % high.
@@ -152,7 +153,7 @@ BESTEST, figures out of range of the eight for cases 600 and 900, and time over 
   timber dwelling goes from 7 to 21 % high with cooling in every hour. There two errors cancelled: with every layer
   resolved and the constant film it is 17 % high as well, and the film by difference brings that to 7 %.
 - **Two stores.** The timber rooms fall to 6 to 13 % low in the evening. Against the resolved circuit, without EnergyPlus,
-  they are 8 to 10 % low as well, so the reduction to two stores causes it. The gain over one store in the first figure,
+  the middle room is 9 to 10 % low as well, so the reduction to two stores causes it. The gain over one store in the first figure,
   1.5 points, is below the 2 asked for a model that is less simple.
 - **Film by difference.** Light rooms fall to 16 to 29 % low in the evening. With a film for each face the resolved
   circuit is 10 % low in one of them. The circuit of `year` knows only the mean difference of a room, in which faces warmer

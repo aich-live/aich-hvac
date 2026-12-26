@@ -1,5 +1,5 @@
 // Time of the candidates for the eight zones of YEAR.md, without and with every optional input. One run of each in
-// turn, medians of 19 after six warm-ups. Usage: time.mjs
+// turn, median and least of 19 after six warm-ups. On a shared machine the least is the steadier one. Usage: time.mjs
 import { building } from '../fixture.mjs'
 import { candidates } from './candidates.mjs'
 import { chainOf } from './stores.mjs'
@@ -35,7 +35,9 @@ for (const [label, input] of [['plain', building(8)], ['every optional input', c
       if (round >= 6) times[name].push(took)
     }
   }
-  const base = median(times.today)
-  console.log(`${label}: ` + Object.entries(times).map(([name, list]) =>
-    `${name} ${median(list).toFixed(0)} ms (${(median(list) / base).toFixed(2)})`).join(', '))
+  for (const [kind, pick] of [['median', median], ['least', list => Math.min(...list)]]) {
+    const base = pick(times.today)
+    console.log(`${label}, ${kind}: ` + Object.entries(times).map(([name, list]) =>
+      `${name} ${pick(list).toFixed(0)} ms (${(pick(list) / base).toFixed(2)})`).join(', '))
+  }
 }
