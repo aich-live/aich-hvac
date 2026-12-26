@@ -9,7 +9,7 @@ const corners = points => points.map(([x, y, z]) =>
 /** An upright rectangle, from the upper left corner counterclockwise as seen from outside. */
 const rectangle = ([a, b], low, high) => [[...a, high], [...a, low], [...b, low], [...b, high]]
 
-function compact(value) {
+export function compact(value) {
   const fields = ['Through: 12/31', 'For: AllDays']
   for (let hour = 0; hour < 24; hour++) {
     if (hour === 23 || value(hour + 1) !== value(hour)) fields.push(`Until: ${hour + 1}:00`, value(hour))

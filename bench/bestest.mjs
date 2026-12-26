@@ -5,8 +5,12 @@
 // Historical program ranges from LBNL BESTEST (see YEAR.md). From the report come the 640 heating peak (page
 // 3-3) and the lower 940 cooling peak (page 3-4, 2.888 kW, printed as 2.886 by LBNL). Peaks leave out SERIRES
 // of UK-BRE.
+// Usage: bestest.mjs <weather file> [candidate of evening/candidates.mjs in place of `year`]
 import { readFileSync } from 'node:fs'
 import { year } from 'aich-hvac'
+
+const trial = process.argv[3] && await import('./evening/candidates.mjs')
+const solve = trial ? trial.candidates[process.argv[3]] : year
 
 const weather = readFileSync(process.argv[2], 'utf8').trim().split('\n').slice(8).map(line => {
   const f = line.split(',').map(Number)
@@ -60,9 +64,9 @@ function example(id, refine) {
     ]
   }
   if (refine) zone.envelope = zone.envelope.map(refined)
-  const result = year({ weather, latitude: 39.8, longitude: -104.9, utcOffset: -7, groundReflectance: 0.2,
+  const result = solve({ weather, latitude: 39.8, longitude: -104.9, utcOffset: -7, groundReflectance: 0.2,
     skyLight: refine ? 'perez' : 'even',
-    site: { altitude: 1609 }, zones: [zone], walls: [] })
+    site: { altitude: 1609 }, zones: [zone], walls: [] }, () => trial.bestestFaces(heavy))
   if (result.status !== 'assessed') throw new Error(result.reason)
   return result.zones[0]
 }

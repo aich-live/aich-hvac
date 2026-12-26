@@ -7,7 +7,8 @@ export const released = { Chicago: 'USA_IL_Chicago-OHare.Intl.AP.725300_TMY3',
   Golden: 'USA_CO_Golden-NREL.724666_TMY3', Tampa: 'USA_FL_Tampa.Intl.AP.722110_TMY3',
   SanFrancisco: 'USA_CA_San.Francisco.Intl.AP.724940_TMY3' }
 
-const cells = { Madrid: [40.25, -3.75], Bangkok: [13.75, 100.5], Singapore: [1.35, 103.8], London: [51.5, -0.1] }
+const cells = { Madrid: [40.25, -3.75], Bangkok: [13.75, 100.5], Singapore: [1.35, 103.8], London: [51.5, -0.1],
+  Stockholm: [59.25, 18] }
 const year = 2025
 const names = ['T2M', 'RH2M', 'PS', 'WS10M', 'WD10M', 'ALLSKY_SFC_SW_DNI', 'ALLSKY_SFC_SW_DIFF', 'ALLSKY_SFC_SW_DWN',
   'ALLSKY_SFC_LW_DWN']

@@ -9,7 +9,7 @@ const inside = 8.29
 const wind = z => (z / 10) ** 0.14
 
 /** Heat stored per m² in the layers within 0.1 m of the room or up to the first insulation. */
-function stored(fromRoom, reach = 0.1) {
+function stored(fromRoom, reach) {
   const insulation = fromRoom.findIndex(one => one.name === 'wool')
   let left = reach
   return fromRoom.slice(0, insulation < 0 ? undefined : insulation).reduce((sum, one) => {
@@ -35,7 +35,7 @@ function envelope(room, shell) {
   return [...walls, opaque(shell.roof, room.floor, 0, 0, height), opaque(shell.floor, room.floor, 0, 180, 0)]
 }
 
-function zone(room, building, shell, weather, control) {
+function zone(room, building, shell, weather, control, reach) {
   const paths = envelope(room, shell)
   const between = partitionArea * building.partitions.filter(p => p.a === room.name || p.b === room.name).length
   const outer = room.walls.reduce((sum, w) => sum + w.gross - w.glass, 0)
@@ -45,21 +45,23 @@ function zone(room, building, shell, weather, control) {
   const flow = room.volume * airChanges / 3600
   return {
     name: room.name, totalArea: mass + glass, massArea: mass, initialMass: heat, envelope: paths,
-    capacity: outer * stored([...shell.wall].reverse()) + room.floor * stored([...shell.roof].reverse()) +
-      room.floor * stored([...shell.floor].reverse()) + between * stored(shell.partition, Math.min(0.1, half)),
+    capacity: outer * stored([...shell.wall].reverse(), reach) +
+      room.floor * stored([...shell.roof].reverse(), reach) +
+      room.floor * stored([...shell.floor].reverse(), reach) + between * stored(shell.partition, Math.min(reach, half)),
     dryKgPerS: weather.hours.map(h => flow * air(h.dry, h.rh, weather.site).dryDensity), windKgPerM: 0,
     sensible: room.sensible, latent: room.latent, limits: [], control
   }
 }
 
-export function yearInput(building, shell, weather, hourly) {
+/** `reach` is the depth of `capacity` in metres. */
+export function yearInput(building, shell, weather, hourly, reach = 0.1) {
   const maxRatio = air(cool, 0.5, weather.site).humidityRatio
   const control = { kind: 'ideal', heat, maxRatio, heatCOP: 1, coolCOP: 1,
     cool: hourly ? Array.from({ length: 24 }, (_, h) => evening(h) ? cool : null) : cool }
   const { site, latitude, longitude, utcOffset, hours } = weather
   return {
     site, latitude, longitude, utcOffset, groundReflectance: 0.2, skyLight: 'perez', weather: hours,
-    zones: building.rooms.map(room => zone(room, building, shell, weather, control)),
+    zones: building.rooms.map(room => zone(room, building, shell, weather, control, reach)),
     walls: building.partitions.map(({ a, b }) => ({ a, b, join: 'mass',
       ua: partitionArea / (2 / inside + resistance(shell.partition)) }))
   }
